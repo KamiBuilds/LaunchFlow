@@ -8,6 +8,7 @@ internal static class StagedLoginTests
     {
         await SinglePageLoginAsync(playwright);
         await UsernameIdentifierVariantsAsync(playwright);
+        await UsernameIdentifierStagesAndIsolationAsync(playwright);
         await LegacyNpmWithoutAdvancedSettingsAsync(playwright);
         await EmailThenPasswordAsync(playwright);
         await IdBrokerStyleContinuationAsync(playwright);
@@ -105,6 +106,54 @@ internal static class StagedLoginTests
                   "Automatic identifier field detection failed for " + key);
         }
         Console.WriteLine("PASS browser-style username account-id and generic login identifiers");
+    }
+
+    private static async Task UsernameIdentifierStagesAndIsolationAsync(IPlaywright playwright)
+    {
+        const string origin = "https://memberlogin.identity-fixture.test";
+        await using var browser = await playwright.Chromium.LaunchAsync(new() { Headless = true });
+        await using var context = await browser.NewContextAsync();
+        context.SetDefaultTimeout(3000);
+        await context.RouteAsync(origin + "/**", route => route.FulfillAsync(new()
+        {
+            ContentType = "text/html",
+            Body = route.Request.Url.EndsWith("/login", StringComparison.Ordinal)
+                ? """
+                    <form id="newsletter">
+                      <input id="newsletter-email" name="newsletter_email" type="email">
+                      <button type="button">Subscribe</button>
+                    </form>
+                    <form id="login" onsubmit="event.preventDefault(); sessionStorage.setItem('member-id-ok', this.elements.member_id.value === 'test@example.invalid' ? '1' : '0'); sessionStorage.setItem('newsletter-untouched', document.getElementById('newsletter-email').value === '' ? '1' : '0'); location.href='/password';">
+                      <input id="member-id" name="member_id" type="text" placeholder="Member ID">
+                      <button type="submit">Next</button>
+                    </form>
+                    """
+                : route.Request.Url.EndsWith("/password", StringComparison.Ordinal)
+                ? """
+                    <form id="password-login" onsubmit="event.preventDefault(); if(sessionStorage.getItem('member-id-ok')==='1' && this.elements.password.value==='test-only-password') location.href='/dashboard';">
+                      <input name="password" type="password" autocomplete="current-password">
+                      <button type="submit">Sign in</button>
+                    </form>
+                    """
+                : "<h1 id='signed-in'>Signed in</h1>"
+        }));
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(origin + "/login");
+        var workflow = NewWorkflow(page.Url);
+        workflow.UsernameSelector = LoginFieldDefaults.UsernameSelector;
+        workflow.PasswordSelector = LoginFieldDefaults.PasswordSelector;
+        workflow.SubmitSelector = LoginFieldDefaults.SubmitSelector;
+        var vault = NewVault();
+        await using var engine = new AutomationEngine(vault);
+        EngineBehaviorTests.Track(engine, workflow, context, page);
+        var result = await engine.RunAsync(new[] { workflow }, CancellationToken.None);
+        var untouched = await page.EvaluateAsync<string>(
+            "() => sessionStorage.getItem('newsletter-untouched') || ''");
+        Check(result.FinishedCount == 1 && result.LoginNeedsAttention.Count == 0 &&
+              page.Url.EndsWith("/dashboard", StringComparison.Ordinal) &&
+              untouched == "1" && vault.ReadCount == 1,
+              "Two-stage member-ID login must fill owned identifiers only, not newsletter inputs");
+        Console.WriteLine("PASS member-ID two-stage flow and newsletter isolation");
     }
 
     private static async Task LegacyNpmWithoutAdvancedSettingsAsync(IPlaywright playwright)

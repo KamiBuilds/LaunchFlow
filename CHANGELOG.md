@@ -1,3 +1,8 @@
+# v0.8.12 — Additional username/identifier acceptance
+
+- Expand real Playwright fixtures to verify a two-page member-ID login and refuse to write to a separate newsletter email field on the same page.
+- Update user-facing sign-in language to name username, email and account ID, while retaining the existing serialized login-recipe values for backward compatibility.
+
 # v0.8.12 — Better browser-style identifiers and shortcut/credential safety (development)
 
 - Extend automatic username identification to GitLab-style user[login], user ID, login ID, employee/member/account ID, autocomplete=username and uniquely owned generic login text boxes.

@@ -314,11 +314,11 @@
             <Border Background="#18283C" CornerRadius="8" Padding="14,12" Margin="0,2,0,14">
               <StackPanel>
                 <TextBlock Text="2. Website sign-in" FontSize="16" FontWeight="SemiBold" Foreground="#D9E7F4"/>
-                <TextBlock Text="LaunchFlow finds email, password and Sign in buttons automatically. You do not need to record login steps or use advanced settings."
+                <TextBlock Text="LaunchFlow detects username, email, account ID, password and Sign in buttons automatically. You do not need to record login steps or use advanced settings."
                            Foreground="#C3DEDF" TextWrapping="Wrap" FontSize="12" Margin="0,5,0,9"/>
                 <Button x:Name="EditSelectedWebsiteLoginButton" Content="Set up or change sign-in"
                         Click="EditSelectedWebsiteLogin_Click" HorizontalAlignment="Left"
-                        ToolTip="Change this website's sign-in method, email or password"/>
+                        ToolTip="Change this website's sign-in method, username, email, account ID or password"/>
               </StackPanel>
             </Border>
             <!-- Legacy control retained for settings compatibility. Old destinations migrate to steps. -->
@@ -587,7 +587,7 @@
                   <Button x:Name="ClearCredentialButton" Content="Remove from selected website" Click="ClearCredential_Click" Margin="10,0,0,0"/>
                 </StackPanel>
                 <StackPanel Margin="0,0,0,12">
-                  <TextBlock Text="LaunchFlow updates only the encrypted login for the website chosen above. Changing credentials here does not change the password on the website itself. Only the new email you type is visible; saved credentials are never prefilled." Foreground="#96AFC3" TextWrapping="Wrap"/>
+                  <TextBlock Text="LaunchFlow updates only the encrypted login for the website chosen above. Changing credentials here does not change the password on the website itself. Only a new login identifier you type is visible; saved credentials are never prefilled." Foreground="#96AFC3" TextWrapping="Wrap"/>
                 </StackPanel>
                 <!-- Old optional success URL kept invisible for migration and advanced configurations. -->
                 <TextBox x:Name="LoginSuccessUrlBox" Visibility="Collapsed"/>
@@ -684,12 +684,12 @@
                     <TextBox x:Name="PasswordOriginBox" Margin="0,0,0,11" ToolTip="If the password step opens on another company login page, paste that https:// address — or just approve it once when LaunchFlow asks."/>
                     <Grid Margin="0,0,0,11">
                       <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                      <StackPanel Grid.Column="0"><TextBlock Text="Email / username box (leave blank)" Style="{StaticResource FieldLabel}"/>
+                      <StackPanel Grid.Column="0"><TextBlock Text="Username, email or account ID box (leave blank)" Style="{StaticResource FieldLabel}"/>
                         <TextBox x:Name="UsernameSelectorBox" ToolTip="Leave blank so LaunchFlow finds the box automatically"/></StackPanel>
                       <StackPanel Grid.Column="2"><TextBlock Text="Password box (leave blank)" Style="{StaticResource FieldLabel}"/>
                         <TextBox x:Name="PasswordSelectorBox" ToolTip="Leave blank so LaunchFlow finds the box automatically"/></StackPanel>
                     </Grid>
-                    <TextBlock Text="Next / Continue button after email (leave blank for most sites)" Style="{StaticResource FieldLabel}"/>
+                    <TextBlock Text="Next / Continue button after identifier (leave blank for most sites)" Style="{StaticResource FieldLabel}"/>
                     <TextBox x:Name="UsernameContinueBox" Margin="0,0,0,11"/>
                     <TextBlock Text="Sign-in button (leave blank to click it yourself if needed)" Style="{StaticResource FieldLabel}"/>
                     <TextBox x:Name="SubmitSelectorBox" Margin="0,0,0,11"/>
