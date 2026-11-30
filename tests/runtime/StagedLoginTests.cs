@@ -9,6 +9,7 @@ internal static class StagedLoginTests
         await SinglePageLoginAsync(playwright);
         await UsernameIdentifierVariantsAsync(playwright);
         await UsernameIdentifierStagesAndIsolationAsync(playwright);
+        await NewsletterNextMustNotReceiveSavedIdentityAsync(playwright);
         await LegacyNpmWithoutAdvancedSettingsAsync(playwright);
         await EmailThenPasswordAsync(playwright);
         await IdBrokerStyleContinuationAsync(playwright);
@@ -154,6 +155,40 @@ internal static class StagedLoginTests
               untouched == "1" && vault.ReadCount == 1,
               "Two-stage member-ID login must fill owned identifiers only, not newsletter inputs");
         Console.WriteLine("PASS member-ID two-stage flow and newsletter isolation");
+    }
+
+    private static async Task NewsletterNextMustNotReceiveSavedIdentityAsync(IPlaywright playwright)
+    {
+        // A generic email/Next form must NOT be mistaken for a sign-in page
+        // simply because it has a field named 'email'. No credential may be
+        // written and no non-login button may be dispatched.
+        const string origin = "https://newsletter-only.identity-fixture.test";
+        await using var browser = await playwright.Chromium.LaunchAsync(new() { Headless = true });
+        await using var context = await browser.NewContextAsync();
+        context.SetDefaultTimeout(3000);
+        await context.RouteAsync(origin + "/**", route => route.FulfillAsync(new()
+        {
+            ContentType = "text/html",
+            Body = """
+                <form id="marketing" onsubmit="event.preventDefault(); document.body.dataset.advanced='yes';">
+                  <input id="email" name="email" type="email">
+                  <button type="submit">Next</button>
+                </form>
+                """
+        }));
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(origin + "/news");
+        var workflow = NewWorkflow(page.Url);
+        workflow.UsernameSelector = LoginFieldDefaults.UsernameSelector;
+        workflow.PasswordSelector = LoginFieldDefaults.PasswordSelector;
+        workflow.SubmitSelector = LoginFieldDefaults.SubmitSelector;
+        await using var engine = new AutomationEngine(NewVault());
+        EngineBehaviorTests.Track(engine, workflow, context, page);
+        await engine.RunAsync(new[] { workflow }, CancellationToken.None);
+        Check(await page.InputValueAsync("#email") == "" &&
+              await page.GetAttributeAsync("body", "data-advanced") is null,
+              "Generic marketing email+Next must not receive a login identity or submit automatically");
+        Console.WriteLine("PASS marketing email+Next is never treated as an account login");
     }
 
     private static async Task LegacyNpmWithoutAdvancedSettingsAsync(IPlaywright playwright)
