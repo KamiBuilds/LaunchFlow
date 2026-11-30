@@ -1,3 +1,14 @@
+# v0.8.12 — Better browser-style identifiers and shortcut/credential safety (development)
+
+- Extend automatic username identification to GitLab-style user[login], user ID, login ID, employee/member/account ID, autocomplete=username and uniquely owned generic login text boxes.
+- Preserve strict HTTPS, bound-document/form, password purpose, origin authorization and ambiguity safeguards. Do not fill newsletter, search, signup or verification forms merely because a matching field exists.
+- Preserve both former default username selectors for existing encrypted workflows.
+- Save a new shortcut to the encrypted vault before considering its persisted configuration changed; attempt to restore previous OS registration on failure, with an explicit warning instead of an unhandled save exception.
+- Warn before discarding typed, unsaved credentials when changing Settings categories or returning to Websites. Preserve deliberate clear-on-lock behavior.
+- Report unavailable startup shortcut registrations and restore accurate shortcut instructions after Esc.
+- Align credential labels with username, email and account ID and exercise real Chromium login fixtures.
+- This development branch is NOT a stable public release until exact-commit CI and owner tests pass.
+
 # v0.8.11 — Startup shortcut guidance follows actual configured hotkey
 
 - Remove the misleading fixed Ctrl+M label from Start hidden with Windows; starting hidden does not define which hotkey is enabled.

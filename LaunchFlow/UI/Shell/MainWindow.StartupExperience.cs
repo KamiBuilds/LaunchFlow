@@ -71,8 +71,16 @@ public partial class MainWindow
         var handle = new WindowInteropHelper(this).Handle;
         _windowSource = HwndSource.FromHwnd(handle);
         _windowSource?.AddHook(HotkeyHook);
-        RunOptionalStartupUiStep(() => TrySetShortcut(
-            string.IsNullOrWhiteSpace(_configuration.GlobalShortcut) ? "Ctrl+M" : _configuration.GlobalShortcut));
+        RunOptionalStartupUiStep(() =>
+        {
+            var shortcut = string.IsNullOrWhiteSpace(_configuration.GlobalShortcut)
+                ? "Ctrl+M" : _configuration.GlobalShortcut;
+            if (!TrySetShortcut(shortcut))
+            {
+                RestoreShortcutHelp();
+                AppendLog("Configured global shortcut could not be registered. Choose a different shortcut.");
+            }
+        });
         // A malformed legacy workflow or editor selection must not prevent the
         // user from getting the main window open to inspect and fix it.
         try { EnsureStartupWorkflowVisible(); }
