@@ -42,7 +42,7 @@ FIELD_LABELS = {
     ("NewWorkflowWindow", "BrowserCombo"): "Browser",
     ("NewWorkflowWindow", "MonitorCombo"): "Screen (monitor)",
     ("MainWindow", "LoginModeCombo"): "How should LaunchFlow sign in?",
-    ("MainWindow", "UsernameBox"): "New username or email (leave blank to keep current)",
+    ("MainWindow", "UsernameBox"): "New username, email or account ID (blank keeps current)",
     ("MainWindow", "PasswordInput"): "New password (leave blank to keep current)",
     ("VisualRecorderWindow", "StepList"): "Your recorded clicks",
 }

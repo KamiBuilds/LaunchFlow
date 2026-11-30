@@ -106,8 +106,8 @@ After PASS-04, Saved password continues with PASS-05–08. No login required and
    - **Where:** LaunchFlow → Settings → Passwords. Look for **How should LaunchFlow sign in?**.
    - **You should see:** One mode is selected: saved password, no login or browser SSO. The guide will follow that choice.
    - **Can't find it?** Saved password has separate credential-entry steps. No login and SSO only need settings saved; SSO/MFA may require manual attention. Never authorize untrusted login origins.
-5. **Enter an account name** (PASS-05): If updating it, enter a username in New username or email (leave blank to keep current).
-   - **Where:** LaunchFlow → Settings → Passwords. Look for **New username or email (leave blank to keep current)**.
+5. **Enter an account name** (PASS-05): If updating it, enter a username, email or account ID in New username, email or account ID (blank keeps current).
+   - **Where:** LaunchFlow → Settings → Passwords. Look for **New username, email or account ID (blank keeps current)**.
    - **You should see:** Only the newly entered value is visible; a previously saved value is not prefilled.
    - **Can't find it?** Blank means keep the existing username. Never record or copy real credentials into this guide.
 6. **Enter a website password** (PASS-06): If updating it, enter the website password in New password (leave blank to keep current).
