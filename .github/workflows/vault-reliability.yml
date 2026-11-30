@@ -6,6 +6,7 @@ on:
       - 'LaunchFlow/**'
       - 'tests/native-vault/**'
       - 'tests/ui/**'
+      - 'tests/runtime/**'
       - 'tests/startup-exit/**'
       - 'BUILD-*'
       - 'installer/**'
