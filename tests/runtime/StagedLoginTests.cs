@@ -7,6 +7,7 @@ internal static class StagedLoginTests
     public static async Task RunAsync(IPlaywright playwright)
     {
         await SinglePageLoginAsync(playwright);
+        await UsernameIdentifierVariantsAsync(playwright);
         await LegacyNpmWithoutAdvancedSettingsAsync(playwright);
         await EmailThenPasswordAsync(playwright);
         await IdBrokerStyleContinuationAsync(playwright);
@@ -56,6 +57,54 @@ internal static class StagedLoginTests
         Check(result.FinishedCount == 1 && result.LoginNeedsAttention.Count == 0 &&
               page.Url.EndsWith("/dashboard") && vault.ReadCount == 1,
               "single-page username + password submission still works without recording");
+    }
+
+    /// <summary>
+    /// Browser-style identifier recognition: GitLab name=user[login], account
+    /// number/employee ID, autocomplete=username and a uniquely owned generic
+    /// text input. These fixtures exercise the real HTTPS document-bound fill,
+    /// not a raw selector or a simulated password manager.
+    /// </summary>
+    private static async Task UsernameIdentifierVariantsAsync(IPlaywright playwright)
+    {
+        var cases = new (string Key, string Field)[]
+        {
+            ("gitlab", "<input data-login-identifier name='user[login]' id='user_login' placeholder='Username' type='text'>"),
+            ("accountid", "<input data-login-identifier name='member_id' id='account_id' placeholder='Account ID' type='text'>"),
+            ("employee", "<input data-login-identifier name='workerNumber' id='employeeNumber' placeholder='Employee ID' type='text'>"),
+            ("semantic", "<input data-login-identifier name='some-field' id='some-field' autocomplete='username' type='text'>"),
+            ("generic", "<input data-login-identifier name='field1' id='field1' type='text'>")
+        };
+        await using var browser = await playwright.Chromium.LaunchAsync(new() { Headless = true });
+        foreach (var (key, field) in cases)
+        {
+            var origin = "https://" + key + ".identity-fixture.test";
+            await using var context = await browser.NewContextAsync();
+            context.SetDefaultTimeout(3000);
+            await context.RouteAsync(origin + "/**", route => route.FulfillAsync(new()
+            {
+                ContentType = "text/html",
+                Body = route.Request.Url.EndsWith("/login", StringComparison.Ordinal)
+                    ? "<form id='signin' onsubmit=\"event.preventDefault(); if(document.querySelector('[data-login-identifier]').value==='test@example.invalid' && document.querySelector('input[type=password]').value==='test-only-password') location.href='/dashboard'; else document.body.dataset.failure='wrong-field';\">" +
+                      field + "<input id='secret' type='password' autocomplete='current-password'>" +
+                      "<button type='submit'>Sign in</button></form>"
+                    : "<h1 id='signed-in'>Signed in</h1>"
+            }));
+            var page = await context.NewPageAsync();
+            await page.GotoAsync(origin + "/login");
+            var workflow = NewWorkflow(page.Url);
+            workflow.UsernameSelector = LoginFieldDefaults.UsernameSelector;
+            workflow.PasswordSelector = LoginFieldDefaults.PasswordSelector;
+            workflow.SubmitSelector = LoginFieldDefaults.SubmitSelector;
+            var vault = NewVault();
+            await using var engine = new AutomationEngine(vault);
+            EngineBehaviorTests.Track(engine, workflow, context, page);
+            var result = await engine.RunAsync(new[] { workflow }, CancellationToken.None);
+            Check(result.FinishedCount == 1 && result.LoginNeedsAttention.Count == 0 &&
+                  page.Url.EndsWith("/dashboard", StringComparison.Ordinal) && vault.ReadCount == 1,
+                  "Automatic identifier field detection failed for " + key);
+        }
+        Console.WriteLine("PASS browser-style username account-id and generic login identifiers");
     }
 
     private static async Task LegacyNpmWithoutAdvancedSettingsAsync(IPlaywright playwright)

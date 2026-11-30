@@ -16,10 +16,11 @@ public sealed partial class AutomationEngine
         LoginFieldDiscovery.UsesAutomaticPasswordDiscovery(workflow)
             ? "input[type='password']"
             : workflow.PasswordSelector;
+    // Include text/tel fields as candidates only. The classifier below must
+    // positively prove a login form and an unambiguous identifier before fill.
     private const string AutomaticUsernameCandidates =
-        "input[autocomplete~='username' i], input[name='login' i], input[name='identity' i], #login_field, " +
-        "input[type='email'], input[name*='user' i], input[name*='email' i], input[name*='identity' i], " +
-        "#username, #email, #identity";
+        LoginFieldDefaults.UsernameSelector +
+        ", #login_field, input[type='text'], input[type='tel']";
 
     // Discover only existing same-origin HTTPS links. No guessed /login paths,
     // SSO buttons, cross-origin redirects or free-form page-wide click search.
@@ -366,9 +367,24 @@ public sealed partial class AutomationEngine
             {
                 var score = await element.EvaluateAsync<int>("""
                     field => {
-                      if (!field.isConnected || field.ownerDocument.defaultView?.document !== field.ownerDocument)
+                      if (!(field instanceof HTMLInputElement) || !field.isConnected ||
+                          field.ownerDocument.defaultView?.document !== field.ownerDocument ||
+                          field.disabled || field.readOnly ||
+                          !['text', 'email', 'tel'].includes(field.type)) return 0;
+                      const autofill = (field.getAttribute('autocomplete') || '').toLowerCase();
+                      if (/(?:one-time-code|new-password|cc-|bday|address|search)/i.test(autofill))
                         return 0;
-                      const forbidden = /(?:sign[ -]?up|register|create.?account|forgot|reset|change.?password)/i;
+                      const formLabel = [field.id, field.name, field.getAttribute('placeholder'),
+                        field.getAttribute('aria-label'),
+                        Array.from(field.labels || []).map(l => l.innerText || l.textContent || '').join(' ')
+                      ].filter(Boolean).join(' ');
+                      // Never fill a non-login search, OTP, subscribe or contact control
+                      // even if its name happens to contain 'user' or 'email'.
+                      const excludedField = /(?:search|query|newsletter|subscribe|verification|verify|otp|one.?time|captcha|first.?name|last.?name|full.?name|new.?account)/i;
+                      if (excludedField.test(formLabel)) return 0;
+                      const namedIdentifier = /(?:user[ _-]?name|user[ _-]?id|userlogin|login|identifier|identity|email|e-mail|account|member|employee|principal|handle|phone)/i.test(formLabel);
+                      const markedUsername = /(?:^|\\s)username(?:\\s|$)/i.test(autofill);
+                      const forbidden = /(?:sign[ -]?up|register|create.?account|forgot|reset|change.?password|newsletter|subscribe|contact|checkout)/i;
                       const form = field.form;
                       const path = field.ownerDocument.location.pathname;
                       const loginPath = /\/(?:login|log-in|signin|sign-in|auth)(?:\/|$)/i.test(path);
@@ -387,6 +403,15 @@ public sealed partial class AutomationEngine
                         el.type === 'password' && el.getClientRects().length > 0);
                       if (passwords.some(el => /new-password|one-time-code/i.test(el.autocomplete || '')) ||
                           passwords.length > 1) return 0;
+                      // A generic text box is eligible only when it is the sole
+                      // login identifier in its OWN form. Never pick the first of
+                      // multiple possible login/username fields.
+                      const identifierFields = controls.filter(el =>
+                        el instanceof HTMLInputElement && ['text','email','tel'].includes(el.type) &&
+                        el.getClientRects().length > 0 && !el.disabled && !el.readOnly &&
+                        !/(?:search|query|newsletter|subscribe|otp|code|captcha)/i.test(
+                          [el.name,el.id,el.getAttribute('placeholder'),el.getAttribute('aria-label')].join(' ')));
+                      const soleIdentifier = identifierFields.length === 1 && identifierFields[0] === field;
                       const signInActions = controls.filter(el => {
                         if (!(el instanceof HTMLButtonElement || el instanceof HTMLInputElement ||
                               el.getAttribute('role') === 'button')) return false;
@@ -394,10 +419,17 @@ public sealed partial class AutomationEngine
                         const label = (el.getAttribute('aria-label') || el.innerText || el.value || '').trim();
                         return /^(log in|login|sign in|signin)$/i.test(label);
                       });
-                      if (passwords.length === 1)
-                        return signInActions.length === 1 ||
+                      if (passwords.length === 1) {
+                        const loginEvidence = signInActions.length === 1 ||
                           /(?:login|log-in|signin|sign-in|auth|identity)/i.test(purpose) ||
-                          (loginPath && signInActions.length >= 1) ? 3 : 0;
+                          (loginPath && signInActions.length >= 1);
+                        if (!loginEvidence) return 0;
+                        // Strong semantic hints win over a generic text field,
+                        // which is admitted only when uniquely owned by the form.
+                        if (markedUsername) return 5;
+                        if (namedIdentifier) return 4;
+                        return soleIdentifier ? 2 : 0;
+                      }
                       const continuations = controls.filter(el => {
                         if (!(el instanceof HTMLButtonElement || el instanceof HTMLInputElement ||
                               el.getAttribute('role') === 'button')) return false;
@@ -406,17 +438,18 @@ public sealed partial class AutomationEngine
                         return /^(next|continue|continue to password|log in|login|sign in|signin)$/i.test(label);
                       });
                       if (continuations.length !== 1) return 0;
-                      // Email + Continue is not login intent. Require an
-                      // authentication-specific form, identifier, or URL.
+                      // An email + Next newsletter is NOT login intent.
+                      // Require the user's own identifier field, a login URL,
+                      // or a login-specific owner. Prefer semantic hints.
                       const explicitIntent = /(?:login|log-in|signin|sign-in|auth|identifier|identity)/i.test(purpose) ||
-                        /(?:^|\s)username(?:\s|$)/i.test(field.autocomplete || '') ||
-                        /^(?:login|login_field|username|identity)$/i.test(field.id || '') ||
-                        /^(?:login|username|identity)$/i.test(field.name || '');
-                      if (explicitIntent) return 2;
+                        markedUsername || namedIdentifier;
+                      if (explicitIntent && (markedUsername || namedIdentifier))
+                        return markedUsername ? 5 : 4;
+                      if (!soleIdentifier) return 0;
                       const label = (continuations[0].getAttribute('aria-label') ||
                         continuations[0].innerText || continuations[0].value || '').trim();
-                      return loginPath &&
-                        /^(?:next|log in|login|sign in|signin)$/i.test(label) ? 1 : 0;
+                      return (explicitIntent || loginPath) &&
+                        /^(?:next|continue|continue to password|log in|login|sign in|signin)$/i.test(label) ? 2 : 0;
                     }
                     """).ConfigureAwait(false);
                 if (score > highest)
