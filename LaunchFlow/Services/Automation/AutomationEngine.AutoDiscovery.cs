@@ -441,9 +441,16 @@ public sealed partial class AutomationEngine
                       // An email + Next newsletter is NOT login intent.
                       // Require the user's own identifier field, a login URL,
                       // or a login-specific owner. Prefer semantic hints.
-                      const explicitIntent = /(?:login|log-in|signin|sign-in|auth|identifier|identity)/i.test(purpose) ||
-                        markedUsername || namedIdentifier;
-                      if (explicitIntent && (markedUsername || namedIdentifier))
+                      const ownedLoginPurpose =
+                        /(?:login|log-in|signin|sign-in|auth|identifier|identity)/i.test(purpose);
+                      const strongIdentifierName =
+                        /(?:user[ _-]?name|user[ _-]?id|login|identifier|identity|account|member|employee|principal|handle)/i.test(formLabel);
+                      // An 'email' label by itself is not proof that an
+                      // email+Next form is authentication; this blocks
+                      // unrelated newsletter/marketing capture on generic pages.
+                      const explicitIntent = ownedLoginPurpose || markedUsername || strongIdentifierName;
+                      if (explicitIntent &&
+                          (markedUsername || (namedIdentifier && (ownedLoginPurpose || strongIdentifierName))))
                         return markedUsername ? 5 : 4;
                       if (!soleIdentifier) return 0;
                       const label = (continuations[0].getAttribute('aria-label') ||
