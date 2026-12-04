@@ -1,3 +1,9 @@
+# v0.8.10 — Headerless navigation accessibility (unreleased)
+
+- Keep the selected website list and editor discoverable to Windows UI Automation by realizing the main tab containers without displaying a header row.
+- Keep hidden main-tab headers out of keyboard focus and hit testing; preserve the existing content host, navigation, layout and selection.
+- Add a credential-free .NET 8 native regression that loads the current production application resources, template and derived container style, preserves inherited typography and child-specific colors, reads real UI Automation from a separate process, and checks website/settings/website navigation plus keyboard traversal. Native fixture verification does not replace installed-application acceptance.
+
 # v0.8.9 — Non-mutating inspection repair candidate (unreleased)
 
 - Repair the confirmed cold-unlock inspection side effect without ignoring or deleting live SQLite companions. Existing vault formats, derivation parameters, ownership and recovery boundaries remain compatibility requirements.

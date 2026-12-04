@@ -223,10 +223,22 @@
       </DockPanel>
     </Border>
 <TabControl x:Name="MainTabs" Grid.Row="2" Margin="12,10,12,12" SelectionChanged="MainTabs_SelectionChanged">
+      <TabControl.ItemContainerStyle>
+        <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+          <Setter Property="Focusable" Value="False"/>
+          <Setter Property="IsTabStop" Value="False"/>
+        </Style>
+      </TabControl.ItemContainerStyle>
       <TabControl.Template>
         <ControlTemplate TargetType="TabControl">
           <Border Background="#141B29" BorderBrush="#26364C" BorderThickness="1" CornerRadius="8">
-            <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"/>
+            <Grid>
+              <!-- Keep tab containers realized so selected content remains accessible. -->
+              <TabPanel IsItemsHost="True" Height="0" Opacity="0"
+                        IsHitTestVisible="False" Focusable="False"
+                        KeyboardNavigation.TabNavigation="None"/>
+              <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"/>
+            </Grid>
           </Border>
         </ControlTemplate>
       </TabControl.Template><TabItem Header="Websites"><Grid>
