@@ -9,6 +9,7 @@
     <Compile Include="obj/UiMethods.g.cs" />
     <Compile Include="../../LaunchFlow/Services/Policy/EnterprisePolicy.cs" Link="EnterprisePolicy.cs" />
     <Compile Include="../../LaunchFlow/Services/Vault/CredentialVault.cs" Link="CredentialVault.cs" />
+    <Compile Include="../../LaunchFlow/Services/Vault/CredentialDeleteGuard.cs" Link="CredentialDeleteGuard.cs" />
     <Compile Include="../../LaunchFlow/Domain/Models/*.cs" Link="Models/%(Filename)%(Extension)" />
     <Compile Include="../../LaunchFlow/UI/Controllers/*.cs" Link="Controllers/%(Filename)%(Extension)" />
     <Compile Include="../../LaunchFlow/Services/Workspaces/WorkspaceCatalog.cs" Link="WorkspaceCatalog.cs" />

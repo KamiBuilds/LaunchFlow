@@ -1,3 +1,9 @@
+# v0.8.12 — KeePass selection lifetime after credential removal (unreleased)
+
+- Revoke cached KeePass authorization after successful saved-credential removal, so a pending entry chooser cannot restore the removed mapping or overwrite its cleared status. Declined or rejected removal keeps the existing authorization unchanged.
+- Explain the complete explicit switch from a local saved password: remove it, choose the KeePassXC login again, then select Saved password mode. Keep local-password precedence and removal's disabled-login state unchanged.
+- Add source-linked UI regressions for pending removal, explicit reselection, declined removal, picker cancellation and key-only authorization. Portable seams and cross-builds do not establish installed Windows picker or authenticated-login acceptance; those native gates remain pending.
+
 # v0.8.11 — Bounded KeePassXC process communication (unreleased)
 
 - Apply the existing thirty-second deadline before writing a database password, and drain both CLI output pipes before input can block. Bound input, process exit and output completion together for entry listing and retrieval.

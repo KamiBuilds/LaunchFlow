@@ -624,7 +624,7 @@ public partial class MainWindow : Window
         if (hasCredential)
             return string.IsNullOrWhiteSpace(w.KeepassEntryPath)
                 ? "Encrypted LaunchFlow password saved"
-                : "LaunchFlow's saved password is used first; remove it to use the selected KeePassXC login.";
+                : "LaunchFlow's saved password is used first. To switch, remove it, choose the KeePassXC login again, then select Saved password as the sign-in mode.";
 
         if (!string.IsNullOrWhiteSpace(w.KeepassEntryPath))
         {

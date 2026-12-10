@@ -81,6 +81,9 @@ public partial class MainWindow
 
             _vault.DeleteWithConfiguration(workflow.Id, candidateConfig, ownedVaultSession);
             _store.NoteCommittedExternally();
+            // A successful removal supersedes pending pickers, even though its
+            // editor refresh suppresses TextChanged and creates no dirty revision.
+            PublishKeePassCache(null);
             if (ReferenceEquals(_configuration, ownedConfig) &&
                 ReferenceEquals(_editorSession.Selection, workflow) &&
                 revision == _workspaceRevision)

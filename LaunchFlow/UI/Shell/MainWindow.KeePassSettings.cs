@@ -189,7 +189,7 @@ public partial class MainWindow
             CredentialStatus.Text = DescribeCredentialStatus(ownedWorkflow);
             if (hasLocalCredential && StillOwns())
                 MessageBox.Show(this,
-                    "Login selected. This website already has a password saved in LaunchFlow, which takes priority. To use KeePassXC, click Remove saved credentials in Settings → Passwords.",
+                    "Login selected. This website already has a password saved in LaunchFlow, which takes priority. To switch, click Remove saved credentials in Settings → Passwords. This also clears the KeePassXC selection and turns off automatic sign-in. Then choose the KeePassXC login again and select Saved password as the sign-in mode.",
                     "KeePassXC login selected", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)

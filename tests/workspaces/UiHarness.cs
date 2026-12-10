@@ -831,6 +831,161 @@ var tests = new List<(string Name, Func<Task> Body)>
         }
         finally { File.Delete(database); }
     }),
+    ("credential removal during KeePass listing cannot resurrect the removed login mapping", async () =>
+    {
+        var ui = new UiFixture();
+        var workflow = ui._configuration.Workflows[0];
+        ui._editorSession.Select(workflow);
+        ui.PasswordWebsiteCombo.SelectedItem = workflow;
+        workflow.KeepassEntryPath = "previous-entry";
+        ui.KeepassEntryBox.Text = workflow.KeepassEntryPath;
+        VaultDatabase.Current.Credentials[workflow.Id] = new("synthetic-user", "synthetic-password");
+        var database = Path.GetTempFileName();
+        try
+        {
+            ui.KeePassDbBox.Text = database;
+            var pending = AsyncVoidTracker.Run(ui.ChooseEntry);
+            await KeePassXcService.ListEntered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            ui.ClearCredential();
+            Check(!ui._vault.Has(workflow.Id) && !workflow.AutoLogin && workflow.LoginMode == "None" &&
+                string.IsNullOrEmpty(workflow.KeepassEntryPath), "removal control did not clear the login");
+            KeePassXcService.ListRelease.SetResult(new() { "pending-entry" });
+            await pending.WaitAsync(TimeSpan.FromSeconds(3));
+            Check(ui._store.DurableSaves == 1 && string.IsNullOrEmpty(workflow.KeepassEntryPath) &&
+                string.IsNullOrEmpty(ui.KeepassEntryBox.Text) && ui._keepassMasterPassword is null &&
+                ui.CredentialStatus.Text == "No password saved" && !ui.NeedsKeePass(workflow),
+                "pending chooser resurrected a removed mapping/cache/status after successful deletion");
+        }
+        finally { File.Delete(database); }
+    }),
+    ("KeePass precedence guidance explains the complete explicit switch after removal", async () =>
+    {
+        var ui = new UiFixture();
+        var workflow = ui._configuration.Workflows[0];
+        ui._editorSession.Select(workflow);
+        ui.PasswordWebsiteCombo.SelectedItem = workflow;
+        VaultDatabase.Current.Credentials[workflow.Id] = new("synthetic-user", "synthetic-password");
+        var database = Path.GetTempFileName();
+        try
+        {
+            ui.KeePassDbBox.Text = database;
+            var pending = AsyncVoidTracker.Run(ui.ChooseEntry);
+            await KeePassXcService.ListEntered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            KeePassXcService.ListRelease.SetResult(new() { "selected-entry" });
+            await pending.WaitAsync(TimeSpan.FromSeconds(3));
+            Check(ui._vault.Has(workflow.Id) && !ui.NeedsKeePass(workflow),
+                "choosing KeePass silently removed the higher-priority local login");
+            var guidance = MessageBox.Messages.Single(x => x.Contains("takes priority", StringComparison.Ordinal));
+            ui.ClearCredential();
+            Check(!ui._vault.Has(workflow.Id) && string.IsNullOrEmpty(workflow.KeepassEntryPath) &&
+                !workflow.AutoLogin && workflow.LoginMode == "None" && !ui.NeedsKeePass(workflow),
+                "following removal did not retain the clear-all deletion contract");
+            Check(guidance.Contains("choose the KeePassXC login again", StringComparison.Ordinal) &&
+                guidance.Contains("select Saved password", StringComparison.Ordinal),
+                "switch guidance ends at destructive removal without reselect and explicit Auto activation");
+            KeePassXcService.ListEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            KeePassXcService.ListRelease = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            var reselect = AsyncVoidTracker.Run(ui.ChooseEntry);
+            await KeePassXcService.ListEntered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            KeePassXcService.ListRelease.SetResult(new() { "selected-entry" });
+            await reselect.WaitAsync(TimeSpan.FromSeconds(3));
+            Check(workflow.KeepassEntryPath == "selected-entry" && !workflow.AutoLogin &&
+                workflow.LoginMode == "None" && !ui.NeedsKeePass(workflow),
+                "reselection implicitly reenabled login after removal");
+            // Explicit Saved password mode is a separate user choice, not a
+            // side effect of selecting or removing credentials.
+            workflow.LoginMode = "Auto";
+            workflow.AutoLogin = true;
+            Check(ui.NeedsKeePass(workflow) && ui.EnsureKeePass() && ui._store.DurableSaves == 3,
+                "explicit reselect and Saved password mode did not restore KeePass run admission");
+        }
+        finally { File.Delete(database); }
+    }),
+    ("declined credential removal preserves a pending authorized KeePass selection", async () =>
+    {
+        var ui = new UiFixture();
+        var workflow = ui._configuration.Workflows[0];
+        ui._editorSession.Select(workflow);
+        ui.PasswordWebsiteCombo.SelectedItem = workflow;
+        VaultDatabase.Current.Credentials[workflow.Id] = new("synthetic-user", "synthetic-password");
+        var database = Path.GetTempFileName();
+        try
+        {
+            ui.KeePassDbBox.Text = database;
+            var pending = AsyncVoidTracker.Run(ui.ChooseEntry);
+            await KeePassXcService.ListEntered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            MessageBox.Result = MessageBoxResult.No;
+            ui.ClearCredential();
+            KeePassXcService.ListRelease.SetResult(new() { "selected-entry" });
+            await pending.WaitAsync(TimeSpan.FromSeconds(3));
+            Check(ui._vault.Has(workflow.Id) && workflow.AutoLogin && workflow.LoginMode == "Auto" &&
+                workflow.KeepassEntryPath == "selected-entry" && ui._store.DurableSaves == 1 &&
+                ui._keepassMasterPassword is not null && !ui.NeedsKeePass(workflow),
+                "declined removal invalidated a valid chooser or changed local credential precedence");
+        }
+        finally { File.Delete(database); }
+    }),
+    ("key-only empty authorization survives picker to actual credential consumer with local precedence", async () =>
+    {
+        var ui = new UiFixture { KeePassPromptSecret = "" };
+        var workflow = ui._configuration.Workflows[0];
+        ui._editorSession.Select(workflow);
+        var database = Path.GetTempFileName();
+        try
+        {
+            ui.KeePassDbBox.Text = database;
+            ui.KeePassKeyBox.Text = "public-fixture-key-path";
+            var pending = AsyncVoidTracker.Run(ui.ChooseEntry);
+            await KeePassXcService.ListEntered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            KeePassXcService.ListRelease.SetResult(new() { "selected-entry" });
+            await pending.WaitAsync(TimeSpan.FromSeconds(3));
+            Check(KeePassXcService.ListUsedEmptyAuthorization && ui._keepassMasterPassword == "" &&
+                ui.NeedsKeePass(workflow) && ui.EnsureKeePass() && ui.KeePassPrompts == 1,
+                "empty key-only authorization was treated as absent and reprompted");
+            var expected = new SiteCredential("synthetic-key-user", "synthetic-key-password");
+            KeePassXcService.ReadResult = expected;
+            Check(ui._vault.Read(workflow, ui._configuration, ui._keepassMasterPassword) == expected &&
+                KeePassXcService.ReadCalls == 1 && KeePassXcService.ReadUsedEmptyAuthorization,
+                "actual CredentialVault consumer lost the key-only authorization");
+            var local = new SiteCredential("synthetic-local-user", "synthetic-local-password");
+            VaultDatabase.Current.Credentials[workflow.Id] = local;
+            Check(!ui.NeedsKeePass(workflow) &&
+                ui._vault.Read(workflow, ui._configuration, ui._keepassMasterPassword) == local &&
+                KeePassXcService.ReadCalls == 1, "local credential no longer takes priority over KeePass");
+        }
+        finally { File.Delete(database); }
+    }),
+    ("canceled KeePass prompt and picker preserve previous mapping and never publish authorization", async () =>
+    {
+        foreach (var cancelAtPrompt in new[] { true, false })
+        {
+            var ui = new UiFixture { KeePassPromptResult = !cancelAtPrompt };
+            var workflow = ui._configuration.Workflows[0];
+            ui._editorSession.Select(workflow);
+            workflow.KeepassEntryPath = "previous-entry";
+            ui.KeepassEntryBox.Text = workflow.KeepassEntryPath;
+            var database = Path.GetTempFileName();
+            try
+            {
+                ui.KeePassDbBox.Text = database;
+                ui.CredentialStatus.Text = "previous-status";
+                KeePassEntryPickerWindow.Result = false;
+                var pending = AsyncVoidTracker.Run(ui.ChooseEntry);
+                if (!cancelAtPrompt)
+                {
+                    await KeePassXcService.ListEntered.Task.WaitAsync(TimeSpan.FromSeconds(3));
+                    KeePassXcService.ListRelease.SetResult(new() { "unselected-entry" });
+                }
+                await pending.WaitAsync(TimeSpan.FromSeconds(3));
+                Check(ui._store.DurableSaves == 0 && workflow.KeepassEntryPath == "previous-entry" &&
+                    ui.KeepassEntryBox.Text == "previous-entry" && ui._keepassMasterPassword is null &&
+                    ui.CredentialStatus.Text == "previous-status" &&
+                    KeePassXcService.ListEntered.Task.IsCompleted != cancelAtPrompt,
+                    "cancel changed the mapping/status/cache or entered listing before authorization");
+            }
+            finally { File.Delete(database); }
+        }
+    }),
     ("75-R3 old KeePass listing cannot erase newer selection cache or status", async () =>
     {
         var ui = new UiFixture();
@@ -1278,6 +1433,9 @@ partial class UiFixture
     public bool SaveAll() { SaveAllCalls++; return true; }
     public void RefreshControls() => UpdateRunButtons();
     public Action? KeePassHook;
+    public string? KeePassPromptSecret;
+    public bool? KeePassPromptResult = true;
+    public int KeePassPrompts;
     public bool EnsureKeePass() => EnsureKeePassPasswordForRun(_configuration.Workflows);
     public void ShowFromTray() { }
     public void MarkSaved() { }
@@ -1291,6 +1449,8 @@ partial class UiFixture
     public void NotifyTray(string title, string message, System.Windows.Forms.ToolTipIcon icon = System.Windows.Forms.ToolTipIcon.Info) => Notifications.Add(message);
     public void Record() => RecordSteps_Click(this, new RoutedEventArgs());
     public void ChooseEntry() => ChooseKeePassEntry_Click(this, new RoutedEventArgs());
+    public void ClearCredential() => ClearCredential_Click(this, new RoutedEventArgs());
+    public readonly Control LoginModeCombo = new();
     public readonly CredentialVault _vault = new();
     public Guid? _loadedCredentialWorkflowId;
     public readonly Control CredentialStatus = new(), UsernameBox = new(), PasswordInput = new(), PasswordOriginBox = new(), AutoLoginCheck = new(), KeepassEntryBox = new(), WorkflowList = new(), PasswordWebsiteCombo = new();
@@ -1400,8 +1560,14 @@ sealed class SyntheticKeePassDatabase : IDisposable
 sealed class SecretPromptWindow(string title, string explanation)
 {
     public UiFixture? Owner { get; init; }
-    public string Secret => title + explanation;
-    public bool? ShowDialog() { Owner?.KeePassHook?.Invoke(); return true; }
+    public string Secret => Owner?.KeePassPromptSecret ?? title + explanation;
+    public bool? ShowDialog()
+    {
+        if (Owner is not { } ui) return true;
+        ui.KeePassPrompts++;
+        ui.KeePassHook?.Invoke();
+        return ui.KeePassPromptResult;
+    }
 }
 sealed class KeePassEntryPickerWindow(List<string> entries)
 {
@@ -1630,7 +1796,16 @@ namespace LaunchFlow.Services
     }
     static class KeePassXcService
     {
-        public static SiteCredential? ReadEntry(string database, string entry, string? keyFile, string? password) => null;
+        public static int ReadCalls;
+        public static bool ListUsedEmptyAuthorization;
+        public static bool ReadUsedEmptyAuthorization;
+        public static SiteCredential? ReadResult;
+        public static SiteCredential? ReadEntry(string database, string entry, string? keyFile, string? password)
+        {
+            ReadCalls++;
+            ReadUsedEmptyAuthorization = password == "";
+            return ReadResult;
+        }
         public sealed record DatabaseChoice(string Path);
         public static readonly List<DatabaseChoice> Databases = new();
         public static List<DatabaseChoice> FindDatabases() => new(Databases);
@@ -1640,10 +1815,18 @@ namespace LaunchFlow.Services
         public static void Reset()
         {
             Databases.Clear();
+            ReadCalls = 0;
+            ListUsedEmptyAuthorization = ReadUsedEmptyAuthorization = false;
+            ReadResult = null;
             ListEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
             ListRelease = new(TaskCreationOptions.RunContinuationsAsynchronously);
         }
-        public static Task<List<string>> ListEntriesAsync(string database, string key, string secret) { ListEntered.TrySetResult(); return ListRelease.Task; }
+        public static Task<List<string>> ListEntriesAsync(string database, string key, string secret)
+        {
+            ListUsedEmptyAuthorization = secret == "";
+            ListEntered.TrySetResult();
+            return ListRelease.Task;
+        }
     }
     static class LoginHealth { public sealed record Health(bool NeedsAttention, string Reason); public static Task<Health> InspectAsync(Microsoft.Playwright.IPage page) => Task.FromResult(new Health(false, "")); }
     static class CrashLog { public static void Write(string label, Exception ex) { } }
