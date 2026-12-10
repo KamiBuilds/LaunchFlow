@@ -87,45 +87,22 @@ public static class KeePassXcService
         }
         start.ArgumentList.Add(databasePath);
 
-        using var process = Process.Start(start)
-            ?? throw new InvalidOperationException("Could not start KeePassXC.");
+        var (output, exitCode) = await RunCliAsync(start, masterPassword,
+            "Could not start KeePassXC.", "KeePassXC took too long to open. Try again.").ConfigureAwait(false);
+        if (exitCode != 0)
+            throw new InvalidOperationException(
+                "KeePassXC couldn't unlock the database. Check your master password and key file.");
 
-        if (!string.IsNullOrEmpty(masterPassword))
-        {
-            await process.StandardInput.WriteLineAsync(masterPassword);
-            await process.StandardInput.FlushAsync();
-        }
-        process.StandardInput.Close();
-
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-        try
-        {
-            var outputTask = process.StandardOutput.ReadToEndAsync(timeout.Token);
-            var errorTask = process.StandardError.ReadToEndAsync(timeout.Token);
-            await process.WaitForExitAsync(timeout.Token);
-            var output = await outputTask;
-            await errorTask;
-
-            if (process.ExitCode != 0)
-                throw new InvalidOperationException(
-                    "KeePassXC couldn't unlock the database. Check your master password and key file.");
-
-            // Preserve exact case and interior whitespace; KeePassXC entry paths
-            // are identity-sensitive. Only strip trailing CR from line endings.
-            return output.Split('\n', StringSplitOptions.RemoveEmptyEntries)
-                .Select(line => line.TrimEnd('\r'))
-                .Where(line => line.Length > 0 &&
-                               !line.EndsWith('/') &&
-                               !line.StartsWith("Enter password", StringComparison.OrdinalIgnoreCase))
-                .Distinct(StringComparer.Ordinal)
-                .Take(1000)
-                .ToArray();
-        }
-        catch (OperationCanceledException)
-        {
-            try { process.Kill(entireProcessTree: true); } catch { }
-            throw new TimeoutException("KeePassXC took too long to open. Try again.");
-        }
+        // Preserve exact case and interior whitespace; KeePassXC entry paths
+        // are identity-sensitive. Only strip trailing CR from line endings.
+        return output.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => line.TrimEnd('\r'))
+            .Where(line => line.Length > 0 &&
+                           !line.EndsWith('/') &&
+                           !line.StartsWith("Enter password", StringComparison.OrdinalIgnoreCase))
+            .Distinct(StringComparer.Ordinal)
+            .Take(1000)
+            .ToArray();
     }
 
 
@@ -161,35 +138,62 @@ public static class KeePassXcService
         psi.ArgumentList.Add(databasePath);
         psi.ArgumentList.Add(entryPath);
 
-        using var process = Process.Start(psi)
-                            ?? throw new InvalidOperationException("Failed to start keepassxc-cli.");
+        var (stdout, exitCode) = RunCliAsync(psi, masterPassword,
+            "Failed to start keepassxc-cli.",
+            "keepassxc-cli timed out. Provide a key file / --no-password database, " +
+            "or import the entry into the LaunchFlow vault for unattended automation.").GetAwaiter().GetResult();
 
-        if (!string.IsNullOrEmpty(masterPassword))
-        {
-            process.StandardInput.WriteLine(masterPassword);
-            process.StandardInput.Flush();
-        }
-        process.StandardInput.Close();
-
-        // Drain both pipes before waiting; a verbose CLI can fill stderr and block its own exit.
-        var stdoutTask = process.StandardOutput.ReadToEndAsync();
-        var stderrTask = process.StandardError.ReadToEndAsync();
-        if (!process.WaitForExit(30_000))
-        {
-            try { process.Kill(entireProcessTree: true); } catch { /* ignore */ }
-            throw new TimeoutException(
-                "keepassxc-cli timed out. Provide a key file / --no-password database, " +
-                "or import the entry into the LaunchFlow vault for unattended automation.");
-        }
-
-        var stdout = stdoutTask.GetAwaiter().GetResult();
-        _ = stderrTask.GetAwaiter().GetResult();
-
-        if (process.ExitCode != 0)
+        if (exitCode != 0)
             throw new InvalidOperationException(
                 "KeePassXC could not read the entry. Check the database, entry name, master password and key file.");
 
         return ParseShowOutput(stdout);
+    }
+
+    private static async Task<(string Output, int ExitCode)> RunCliAsync(
+        ProcessStartInfo start, string? masterPassword, string startError, string timeoutError)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var process = Process.Start(start) ?? throw new InvalidOperationException(startError);
+        try
+        {
+            // Start the deadline and drain both pipes before a password write can block.
+            // Include pipe completion, not just process exit, in the same deadline.
+            var output = process.StandardOutput.ReadToEndAsync(timeout.Token);
+            var error = process.StandardError.ReadToEndAsync(timeout.Token);
+            var input = WriteInputAsync();
+            await Task.WhenAll(input, output, error, process.WaitForExitAsync(timeout.Token))
+                .WaitAsync(timeout.Token).ConfigureAwait(false);
+            return (await output.ConfigureAwait(false), process.ExitCode);
+        }
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+        {
+            StopOwnedProcess();
+            throw new TimeoutException(timeoutError);
+        }
+        catch
+        {
+            StopOwnedProcess();
+            throw;
+        }
+
+        async Task WriteInputAsync()
+        {
+            if (!string.IsNullOrEmpty(masterPassword))
+            {
+                await process.StandardInput.WriteLineAsync(masterPassword.AsMemory(), timeout.Token).ConfigureAwait(false);
+                await process.StandardInput.FlushAsync(timeout.Token).ConfigureAwait(false);
+            }
+            process.StandardInput.Close();
+        }
+
+        void StopOwnedProcess()
+        {
+            // Never locate or terminate unrelated KeePassXC instances.
+            try { process.Kill(entireProcessTree: true); }
+            catch (InvalidOperationException) { }
+            catch (System.ComponentModel.Win32Exception) { }
+        }
     }
 
     private static SiteCredential ParseShowOutput(string output)

@@ -1,3 +1,9 @@
+# v0.8.11 — Bounded KeePassXC process communication (unreleased)
+
+- Apply the existing thirty-second deadline before writing a database password, and drain both CLI output pipes before input can block. Bound input, process exit and output completion together for entry listing and retrieval.
+- Terminate only the launched CLI process tree on communication timeout or failure. Preserve exact credential parsing, CLI arguments and redacted unlock/read errors.
+- Add portable source-linked regressions with real OS pipes and an owned synthetic CLI fixture, including blocked input, output pressure, exact entry identity and credentials, no-password/key-file arguments and nonzero-exit refusals. Synthetic fixture checks do not replace real KeePassXC/KDBX or native Windows acceptance.
+
 # v0.8.10 — Headerless navigation accessibility (unreleased)
 
 - Keep the selected website list and editor discoverable to Windows UI Automation by realizing the main tab containers without displaying a header row.

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="FixtureIdentity.cs" />
+    <Compile Include="../../LaunchFlow/Services/KeePass/KeePassXcService.cs" Link="KeePassXcService.cs" />
+    <Compile Include="../../LaunchFlow/Domain/Models/SiteCredential.cs" Link="SiteCredential.cs" />
+    <ProjectReference Include="Fixture/Fixture.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <Target Name="CopyFixture" AfterTargets="Build">
+    <ItemGroup><FixtureFiles Include="Fixture/bin/$(Configuration)/net8.0/*" /></ItemGroup>
+    <Copy SourceFiles="@(FixtureFiles)" DestinationFolder="$(OutDir)fixture" />
+  </Target>
+</Project>
