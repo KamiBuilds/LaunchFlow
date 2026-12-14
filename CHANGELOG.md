@@ -1,3 +1,8 @@
+# v0.8.13 — Preserve partial-reset diagnostic events (unreleased)
+
+- Include the existing fixed partial-vault-reset event in redacted diagnostic exports instead of silently omitting it. Vault reset behavior, data formats and diagnostic privacy rules are unchanged.
+- Exercise the real diagnostic logger and exporter together, covering every fixed category, both event codes, unknown-category normalization and exclusion of caller messages and exceptions. This local service regression does not establish native reset or installed Windows acceptance.
+
 # v0.8.12 — KeePass selection lifetime after credential removal (unreleased)
 
 - Revoke cached KeePass authorization after successful saved-credential removal, so a pending entry chooser cannot restore the removed mapping or overwrite its cleared status. Declined or rejected removal keeps the existing authorization unchanged.
