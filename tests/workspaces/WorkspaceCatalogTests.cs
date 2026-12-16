@@ -26,7 +26,8 @@ internal static class WorkspaceCatalogTests
                 "object reference detachment was ignored without a revision increment");
             Check(imported.Steps.Single().Target == "#new",
                 "modal validation must not modify imported step state");
-        });
+        }
+        );
 
         yield return ("modal step editor rejects reordering, replaced steps and changed selection", () =>
         {
@@ -45,7 +46,95 @@ internal static class WorkspaceCatalogTests
                 "editing a deselected website was accepted");
             Check(!WorkflowEditGuard.IsCurrent(config, workflow, workflow, step, 1, 1, 2),
                 "configuration revision change did not cancel modal edit");
-        });
+        }
+        );
+
+        yield return ("restored padded workspace remains selectable by its displayed name", () =>
+        {
+            var workflow = new WebsiteWorkflow { Name = "Available" };
+            var stored = new Configuration
+            {
+                Workflows = new() { workflow },
+                Workspaces = new()
+                {
+                    new WorkspaceProfile { Name = "\tMorning shift \r\n", WorkflowIds = new() { workflow.Id } }
+                }
+            };
+            var restored = System.Text.Json.JsonSerializer.Deserialize<Configuration>(
+                System.Text.Json.JsonSerializer.Serialize(stored))!;
+            var projected = ImportConfigurationProjection.ForThisDevice(restored, new Configuration(), "Ctrl+M");
+            var profile = projected.Workspaces.Single();
+            Check(profile.Name == stored.Workspaces.Single().Name && profile.Id == stored.Workspaces.Single().Id,
+                "restoration must preserve the stored workspace name and identity before explicit editing");
+            Check(WorkspaceCatalog.IsCurrentSelection(projected, profile, profile.Name),
+                "restored padded workspace cannot be selected using its displayed name");
+            Check(ReferenceEquals(WorkspaceCatalog.FindByName(projected, " MORNING SHIFT "), profile),
+                "restored padded workspace cannot be found by its normalized name");
+            Check(!WorkspaceCatalog.IsCurrentSelection(projected, profile, "Different") &&
+                !WorkspaceCatalog.IsCurrentSelection(projected,
+                    new WorkspaceProfile { Id = profile.Id, Name = profile.Name }, profile.Name),
+                "normalization must not admit another name or a detached same-ID profile");
+            Check(profile.Resolve(projected).Single().Id == workflow.Id,
+                "name normalization must not change workspace membership");
+        }
+        );
+
+        yield return ("saving padded restored workspace updates its identity and rolls back failed writes", () =>
+        {
+            var original = new WebsiteWorkflow { Name = "Original", Enabled = false };
+            var replacement = new WebsiteWorkflow { Name = "Replacement" };
+            var profile = new WorkspaceProfile
+            {
+                Name = "  Morning shift\t",
+                WorkflowIds = new() { original.Id },
+                AdditionalSettings = new() { ["FutureSetting"] = System.Text.Json.JsonSerializer.SerializeToElement(17) }
+            };
+            var config = new Configuration
+            {
+                Workflows = new() { original, replacement },
+                Workspaces = new() { profile }
+            };
+            var writes = 0;
+            try
+            {
+                WorkspaceCatalog.Save(config, "MORNING SHIFT", () =>
+                {
+                    writes++;
+                    throw new IOException("Synthetic persistence failure");
+                });
+                throw new InvalidOperationException("Persistence failure was ignored");
+            }
+            catch (IOException) { }
+            Check(writes == 1 && config.Workspaces.Count == 1 &&
+                ReferenceEquals(config.Workspaces.Single(), profile) && profile.Name == "  Morning shift\t" &&
+                profile.WorkflowIds.SequenceEqual(new[] { original.Id }),
+                "failed save left a duplicate workspace or changed the restored profile");
+            var saved = WorkspaceCatalog.Save(config, "  MORNING SHIFT  ", () =>
+            {
+                writes++;
+                Check(config.Workspaces.Count == 1 && ReferenceEquals(config.Workspaces.Single(), profile),
+                    "persistence observed a duplicate instead of updating the restored workspace");
+            });
+            Check(writes == 2 && ReferenceEquals(saved, profile) && saved.Name == "MORNING SHIFT" &&
+                saved.WorkflowIds.SequenceEqual(new[] { replacement.Id }) &&
+                saved.AdditionalSettings!["FutureSetting"].GetInt32() == 17,
+                "successful save lost identity, updated membership or unknown settings");
+        }
+        );
+
+        yield return ("missing legacy workspace name does not block lookup or save of a valid profile", () =>
+        {
+            var unnamed = new WorkspaceProfile { Name = null! };
+            var valid = new WorkspaceProfile { Name = "Valid" };
+            var config = new Configuration { Workspaces = new() { unnamed, valid } };
+            Check(ReferenceEquals(WorkspaceCatalog.FindByName(config, "Valid"), valid) &&
+                !WorkspaceCatalog.IsCurrentSelection(config, unnamed, "Valid"),
+                "an unrelated missing name blocked valid profile lookup or matched another selection");
+            var saved = WorkspaceCatalog.Save(config, "Valid", () => { });
+            Check(ReferenceEquals(saved, valid) && config.Workspaces.Count == 2 && unnamed.Name is null,
+                "saving a valid profile changed an unrelated legacy record");
+        }
+        );
 
         yield return ("workspace save captures only enabled IDs and persists once", () =>
         {
@@ -63,7 +152,8 @@ internal static class WorkspaceCatalogTests
             Check(saved.Name == "Morning shift" && writes == 1 &&
                 ReferenceEquals(config.Workspaces.Single(), saved),
                 "new workspace save failed or duplicated profiles");
-        });
+        }
+        );
 
         yield return ("workspace save failure rolls back new profile without changing workflows", () =>
         {
@@ -79,7 +169,8 @@ internal static class WorkspaceCatalogTests
             Check(config.Workspaces.Count == 0 &&
                 config.Workflows.Single() == workflow,
                 "failed save leaked a new profile or modified workflows");
-        });
+        }
+        );
 
         yield return ("workspace update failure restores existing identity, name and IDs", () =>
         {
@@ -109,7 +200,8 @@ internal static class WorkspaceCatalogTests
                 saved.WorkflowIds.SequenceEqual(new[] { replacement.Id }) &&
                 config.Workspaces.Count == 1,
                 "successful retry failed to update the existing workspace");
-        });
+        }
+        );
 
         yield return ("workspace selection rejects unsaved names and detached profile references", () =>
         {
@@ -122,7 +214,8 @@ internal static class WorkspaceCatalogTests
                 !WorkspaceCatalog.IsCurrentSelection(config, other, "Evening") &&
                 !WorkspaceCatalog.IsCurrentSelection(config, null, "Evening"),
                 "stale workspace selection was treated as current");
-        });
+        }
+        );
 
         yield return ("import during workspace overwrite confirmation rejects detached old profile", () =>
         {
@@ -155,7 +248,8 @@ internal static class WorkspaceCatalogTests
             Check(ReferenceEquals(config.Workspaces.Single(), importedProfile) &&
                 importedProfile.WorkflowIds.SequenceEqual(new[] { importedWorkflow.Id }),
                 "read-only confirmation validation mutated the imported profile");
-        });
+        }
+        );
 
         yield return ("post-confirmation workflow changes and empty-state imports invalidate approval", () =>
         {
@@ -173,7 +267,8 @@ internal static class WorkspaceCatalogTests
                 "empty imported workspace state did not invalidate old approval");
             Check(!WorkspaceCatalog.ConfirmationStillValid(config, "NOC", null, 1, 2, Array.Empty<Guid>()),
                 "empty imports reused an old confirmation because both states were empty");
-        });
+        }
+        );
 
         yield return ("pending workspace launch cannot use imported detached workflow objects", () =>
         {
@@ -188,15 +283,20 @@ internal static class WorkspaceCatalogTests
             config.Workflows.Clear();
             config.Workflows.Add(replacement);
             config.Workspaces.Clear();
-            config.Workspaces.Add(new WorkspaceProfile { Id = profile.Id, Name = profile.Name,
-                WorkflowIds = new() { replacement.Id } });
+            config.Workspaces.Add(new WorkspaceProfile
+            {
+                Id = profile.Id,
+                Name = profile.Name,
+                WorkflowIds = new() { replacement.Id }
+            });
             Check(!WorkspaceCatalog.PendingRunIsCurrent(config, new[] { old }, false, profile, 3, 4),
                 "same-GUID imported objects authorized a detached launch");
             Check(!WorkspaceCatalog.PendingRunIsCurrent(config, new[] { old }, false, null, 3, 4),
                 "run-all retained detached workflow references after import");
             Check(!WorkspaceCatalog.PendingRunIsCurrent(config, new[] { old }, false, null, 3, 3),
                 "identity check was bypassed without a revision change");
-        });
+        }
+        );
 
         yield return ("pending run is invalidated by current enabled selection changes", () =>
         {
@@ -212,7 +312,8 @@ internal static class WorkspaceCatalogTests
                 "disabled workflow remained authorized by previous approval");
             Check(!WorkspaceCatalog.PendingRunIsCurrent(config, new[] { old, another }, false, null, 1, 1),
                 "run-all did not notice updated enabled selection");
-        });
+        }
+        );
 
         yield return ("locked-vault persistence errors do not report workspace save success", () =>
         {
@@ -228,7 +329,8 @@ internal static class WorkspaceCatalogTests
                 Check(config.Workspaces.Count == 0,
                     "failed durable persistence retained a ghost workspace");
             }
-        });
+        }
+        );
 
         yield return ("workspace name validation happens before any mutation or persistence", () =>
         {
@@ -245,7 +347,8 @@ internal static class WorkspaceCatalogTests
             }
             Check(config.Workspaces.Count == 0 && writes == 0,
                 "invalid names caused persistence or collection mutation");
-        });
+        }
+        );
     }
 
     private static void Check(bool condition, string message)

@@ -1,3 +1,8 @@
+# v0.8.15 — Preserve restored workspace selection and identity (unreleased)
+
+- Match restored workspace names consistently when they contain surrounding whitespace, so their displayed selection remains usable and saving updates the original workspace instead of creating a duplicate. Preserve workspace IDs, unknown settings and rollback after a rejected write; stored names change only on explicit save.
+- Add source-linked regressions for configuration round-trip/import projection, normalized selection and lookup, detached-selection refusal, failed persistence and successful membership updates. Native Windows workspace UI and encrypted-import confirmations remain pending.
+
 # v0.8.14 — Verify scheduled-task removal before reporting success (unreleased)
 
 - Require a confirmed absent task after deletion, even when the deletion command reports success. Unavailable verification now surfaces the existing cleanup error instead of silently accepting the change or creating a replacement task.

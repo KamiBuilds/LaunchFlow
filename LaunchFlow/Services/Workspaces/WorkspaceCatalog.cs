@@ -8,7 +8,7 @@ public static class WorkspaceCatalog
     {
         ArgumentNullException.ThrowIfNull(configuration);
         return configuration.Workspaces.FirstOrDefault(profile =>
-            string.Equals(profile.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
+            string.Equals(profile.Name?.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase));
     }
 
     public static bool IsCurrentSelection(
@@ -16,7 +16,7 @@ public static class WorkspaceCatalog
     {
         return selected is not null &&
             configuration.Workspaces.Contains(selected) &&
-            string.Equals(selected.Name, enteredName?.Trim(), StringComparison.OrdinalIgnoreCase);
+            string.Equals(selected.Name?.Trim(), enteredName?.Trim(), StringComparison.OrdinalIgnoreCase);
     }
 
     public static bool ConfirmationStillValid(

@@ -19,7 +19,7 @@ public sealed class WorkspaceProfile
         if (name.Length is < 1 or > 64)
             throw new ArgumentException("Enter a workspace name (1–64 characters).", nameof(name));
         var profile = configuration.Workspaces.FirstOrDefault(workspace =>
-            string.Equals(workspace.Name, name, StringComparison.OrdinalIgnoreCase));
+            string.Equals(workspace.Name?.Trim(), name, StringComparison.OrdinalIgnoreCase));
         if (profile is null)
         {
             profile = new WorkspaceProfile();
