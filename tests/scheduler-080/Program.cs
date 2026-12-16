@@ -39,6 +39,16 @@ finally
     if (Directory.Exists(sandbox)) Directory.Delete(sandbox, true);
 }
 
+try
+{
+    DeletionVerificationTests.Run();
+}
+catch (Exception error)
+{
+    Console.Error.WriteLine(error.Message);
+    Environment.ExitCode = 1;
+}
+
 static void Check(bool condition, string name)
 {
     if (!condition) throw new Exception("FAIL " + name);

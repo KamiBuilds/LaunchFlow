@@ -17,7 +17,7 @@ public static class AppInfo
         get
         {
             var v = Assembly.GetExecutingAssembly().GetName().Version;
-            return v is null ? "0.8.13" : $"{v.Major}.{v.Minor}.{v.Build}";
+            return v is null ? "0.8.14" : $"{v.Major}.{v.Minor}.{v.Build}";
         }
     }
 

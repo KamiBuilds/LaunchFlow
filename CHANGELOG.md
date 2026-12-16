@@ -1,3 +1,8 @@
+# v0.8.14 — Verify scheduled-task removal before reporting success (unreleased)
+
+- Require a confirmed absent task after deletion, even when the deletion command reports success. Unavailable verification now surfaces the existing cleanup error instead of silently accepting the change or creating a replacement task.
+- Preserve the requested Run-key setting while reporting unverifiable task cleanup. Add production-service regressions using an isolated synthetic scheduler executable, covering successful and failed deletes, absent/present/unknown verification and replacement admission. Native Windows Task Scheduler and installed UI acceptance remain pending.
+
 # v0.8.13 — Preserve partial-reset diagnostic events (unreleased)
 
 - Include the existing fixed partial-vault-reset event in redacted diagnostic exports instead of silently omitting it. Vault reset behavior, data formats and diagnostic privacy rules are unchanged.

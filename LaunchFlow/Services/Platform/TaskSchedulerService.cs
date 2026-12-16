@@ -127,18 +127,14 @@ public static class TaskSchedulerService
     private static void DeleteExistingTaskUnlocked()
     {
         var result = RunSchTasksUnlocked($"/Delete /TN \"{TaskName}\" /F", throwOnFailure: false);
-        if (result.ExitCode == 0)
-        {
-            if (QueryUnlocked() == QueryOutcome.Present)
-                throw new InvalidOperationException(
-                    "Windows Scheduled Task delete reported success but the task is still present.");
-            return;
-        }
         var after = QueryUnlocked();
         if (after == QueryOutcome.Absent) return;
         if (after == QueryOutcome.UnknownError)
             throw new InvalidOperationException(
                 "Could not verify removal of the Windows Scheduled Task for LaunchFlow.");
+        if (result.ExitCode == 0)
+            throw new InvalidOperationException(
+                "Windows Scheduled Task delete reported success but the task is still present.");
         throw Failure(result);
     }
 

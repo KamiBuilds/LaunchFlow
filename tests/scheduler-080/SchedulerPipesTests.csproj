@@ -8,5 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../LaunchFlow/Services/Platform/TaskSchedulerService.cs" Link="TaskSchedulerService.cs" />
+    <Compile Include="../../LaunchFlow/Services/Platform/StartupRegistrationService.cs" Link="StartupRegistrationService.cs" />
   </ItemGroup>
 </Project>
