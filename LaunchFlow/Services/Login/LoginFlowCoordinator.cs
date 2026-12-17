@@ -71,6 +71,7 @@ internal sealed class LoginAttemptState(string initialLoginUrl)
     public bool Submitted { get; set; }
     public bool PasswordHandledInsideUsername { get; set; }
     public bool StageReached { get; set; } = true;
+    public string? CredentialIssue { get; set; }
     public string? FailureCode { get; set; }
     public string ObservedRecipe { get; set; } = LoginRecipe.Unknown;
 }

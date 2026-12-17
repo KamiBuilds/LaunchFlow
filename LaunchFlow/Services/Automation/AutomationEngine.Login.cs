@@ -96,10 +96,11 @@ public sealed partial class AutomationEngine
             }
             else if (!loginCompleted)
             {
-                var auto = await TryAutoLoginAsync(workflow, page, ct, configuration, keepassMasterPassword, message => credentialIssue = message)
+                var auto = await TryAutoLoginAsync(workflow, page, ct, configuration, keepassMasterPassword)
                     .ConfigureAwait(false);
                 loginCompleted = auto.Succeeded;
                 autoFailure = auto.Attempt.FailureCode;
+                credentialIssue = auto.Attempt.CredentialIssue;
                 if (loginCompleted &&
                     !string.IsNullOrEmpty(auto.Attempt.ObservedRecipe) &&
                     LoginRecipe.Normalize(workflow.LoginRecipe) != auto.Attempt.ObservedRecipe)
@@ -203,17 +204,16 @@ public sealed partial class AutomationEngine
 
     private async Task<LoginFlowResult> TryAutoLoginAsync(
         WebsiteWorkflow workflow, IPage page, CancellationToken ct,
-        Configuration? configuration, string? keepassMasterPassword, Action<string> reportIssue)
+        Configuration? configuration, string? keepassMasterPassword)
     {
-        return await LoginFlowCoordinator.RunAsync(
+        string? issue = null;
+        var result = await LoginFlowCoordinator.RunAsync(
             () => CheckExistingAuthenticatedSessionAsync(workflow, page, ct),
             () => PrepareLoginEntryAsync(workflow, page, ct),
             () =>
             {
-                string? issue = null;
                 var credential = _vault.Read(workflow, configuration, keepassMasterPassword, message => issue = message);
-                if (issue is not null) reportIssue(issue);
-                else if (credential is null)
+                if (issue is null && credential is null)
                     Log($"No saved credential for '{workflow.Name}'. Leaving the page open so you can sign in manually.");
                 return credential;
             },
@@ -222,6 +222,8 @@ public sealed partial class AutomationEngine
             state => VerifySubmittedLoginAsync(workflow, page, state, ct),
             state => RecoverSubmittedNavigationAsync(workflow, page, state, ct),
             ct).ConfigureAwait(false);
+        result.Attempt.CredentialIssue = issue;
+        return result;
     }
 
     private async Task<IElementHandle?> ResolveCredentialElementAsync(
