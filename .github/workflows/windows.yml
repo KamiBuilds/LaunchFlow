@@ -108,12 +108,18 @@ jobs:
         run: dotnet run --project tests/runtime/RuntimeTests.csproj -c Release --no-build -- --monitor-only
       - name: Exercise production automation with synthetic browser fixtures
         run: dotnet run --project tests/runtime/RuntimeTests.csproj -c Release --no-build
-      - name: Verify KeePass process lifetimes with isolated fixtures
-        run: |
-          dotnet build tests/keepass-process/KeePassProcessTests.csproj -c Release -warnaserror
-          for suite in healthy pressure blocked oracle-controls cleanup-controls; do
-            dotnet run --project tests/keepass-process -c Release --no-build -- "$suite"
-          done
+      - name: Build isolated KeePass process fixtures
+        run: dotnet build tests/keepass-process/KeePassProcessTests.csproj -c Release -warnaserror
+      - name: KeePass process checks (healthy)
+        run: dotnet run --project tests/keepass-process -c Release --no-build -- healthy
+      - name: KeePass process checks (pressure)
+        run: dotnet run --project tests/keepass-process -c Release --no-build -- pressure
+      - name: KeePass process checks (blocked)
+        run: dotnet run --project tests/keepass-process -c Release --no-build -- blocked
+      - name: KeePass process checks (oracle-controls)
+        run: dotnet run --project tests/keepass-process -c Release --no-build -- oracle-controls
+      - name: KeePass process checks (cleanup-controls)
+        run: dotnet run --project tests/keepass-process -c Release --no-build -- cleanup-controls
       - name: Exercise privacy-safe diagnostic export
         run: dotnet run --project tests/diagnostics/DiagnosticTests.csproj -c Release
       - name: Exercise Hello consent ordering and reset admission (synthetic)
@@ -132,7 +138,6 @@ jobs:
         run: DOTNET=dotnet bash tests/policy/run.sh -c Release
 
   windows:
-    needs: portable-regressions
     runs-on: windows-latest
     timeout-minutes: 30
     outputs:
@@ -308,7 +313,7 @@ jobs:
 
   draft-release:
     name: Draft-release readiness — verify artifact, no publication
-    needs: [windows, native-installer-smoke]
+    needs: [portable-regressions, windows, native-installer-smoke]
     runs-on: windows-latest
     timeout-minutes: 10
     permissions:
