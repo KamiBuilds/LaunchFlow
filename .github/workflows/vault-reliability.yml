@@ -5,6 +5,7 @@ on:
     paths:
       - 'LaunchFlow/**'
       - 'tests/native-vault/**'
+      - 'tests/import-integrity/**'
       - 'tests/ui/**'
       - 'tests/runtime/**'
       - 'tests/startup-exit/**'

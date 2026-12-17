@@ -30,6 +30,7 @@ namespace LaunchFlow
         public readonly FixtureControl LanguageCombo = new(), StartupCheck = new(), UnlockCheck = new();
         public readonly FixtureControl LaunchCheck = new(), TrayCheck = new(), NotifyCheck = new();
         public readonly FixtureControl SealProfilesCheck = new(), TaskSchedulerCheck = new();
+        public readonly FixtureControl LastRunDetails = new(), CheckUpdatesOnStartupBox = new(), ParallelOpenBox = new(), PreservePageBox = new();
         public readonly FixtureControl DelayBox = new(), VaultTimeoutBox = new(), ShortcutBox = new();
         public readonly FixtureControl KeePassDbBox = new(), KeePassKeyBox = new(), UpdateFeedBox = new();
         public bool Imported { get; private set; }

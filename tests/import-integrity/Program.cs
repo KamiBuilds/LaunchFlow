@@ -21,12 +21,14 @@ var importedId = Guid.NewGuid();
 var originalConfig = new Configuration
 {
     UiLanguage = "en",
+    ParallelOpenOnly = true, PreserveDashboardPage = true, CheckUpdatesOnStartup = false,
     Workflows = new() { new WebsiteWorkflow { Id = originalId, Name = "Original synthetic",
         StartUrl = "https://original.example.test" } }
 };
 var newConfig = new Configuration
 {
     UiLanguage = "nl",
+    CheckUpdatesOnStartup = true, UpdateFeedUrl = "https://replacement.example.test/feed",
     Workflows = new() { new WebsiteWorkflow { Id = importedId, Name = "Replacement synthetic",
         StartUrl = "https://replacement.example.test" } }
 };
@@ -56,6 +58,8 @@ void CheckCold(bool original)
     var fresh = new VaultDatabase(vault.DatabasePath);
     Require(fresh.Unlock(Master), "Independent cold instance could not unlock");
     var config = fresh.LoadConfiguration();
+    Require(config.ParallelOpenOnly && config.PreserveDashboardPage && !config.CheckUpdatesOnStartup && config.UpdateFeedUrl is null,
+        "Import must preserve local dashboard and network preferences");
     var activeId = original ? originalId : importedId;
     var excludedId = original ? importedId : originalId;
     var credential = original ? originalCredentials[originalId] : nextCredentials[importedId];
@@ -119,7 +123,11 @@ Case("IMPORT_CONFIRMED_CONTINUOUS_SESSION", ui =>
 {
     ui._keepassMasterPassword = "synthetic-cache-before-import";
     var previousCacheRevision = ui._keepassCacheRevision;
+    ui.LastRunDetails.Text = "Previous session";
     ui.Import(encryptedImport);
+    Require(ui.ParallelOpenBox.IsChecked == true && ui.PreservePageBox.IsChecked == true &&
+            ui.CheckUpdatesOnStartupBox.IsChecked == false && ui.LastRunDetails.Text != "Previous session",
+        "Accepted import must refresh the dashboard settings and clear run details");
     Require(ui._keepassMasterPassword is null &&
             ui._keepassCacheRevision == previousCacheRevision + 1,
         "Accepted import must revoke the prior KeePass cache ownership");
