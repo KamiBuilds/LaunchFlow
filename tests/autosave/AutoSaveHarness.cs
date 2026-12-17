@@ -341,6 +341,7 @@ partial class AutoSaveFixture
     public readonly FakeControl UsernameBox = new(), PasswordInput = new();
     public readonly FakeControl StartupCheck = new(), UnlockCheck = new(), LaunchCheck = new();
     public readonly FakeControl TrayCheck = new(), NotifyCheck = new(), SealProfilesCheck = new();
+    public readonly FakeControl CheckUpdatesOnStartupBox = new(), ParallelOpenBox = new(), PreservePageBox = new();
     public readonly FakeControl TaskSchedulerCheck = new(), UpdateFeedBox = new(), ShortcutBox = new();
     public readonly FakeControl KeePassDbBox = new(), KeePassKeyBox = new(), LanguageCombo = new();
     public readonly FakeControl AutoLoginCheck = new(), WorkflowList = new();

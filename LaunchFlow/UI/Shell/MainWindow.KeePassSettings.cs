@@ -76,7 +76,7 @@ public partial class MainWindow
         if (!Authorized()) return;
         if (!KeePassXcService.IsCliAvailable())
         {
-            MessageBox.Show(this, "KeePassXC could not be found. Install it and try again.",
+            MessageBox.Show(this, "Install KeePassXC in Program Files and try again. LaunchFlow only uses its system installation.",
                 "KeePassXC unavailable", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }

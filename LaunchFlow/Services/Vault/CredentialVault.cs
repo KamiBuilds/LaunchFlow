@@ -28,7 +28,7 @@ public sealed class CredentialVault
     public SiteCredential? Read(
         WebsiteWorkflow workflow,
         Configuration? configuration = null,
-        string? keepassMasterPassword = null)
+        string? keepassMasterPassword = null, Action<string>? reportIssue = null)
     {
         EnterprisePolicy.Current.RequireCredentialRead();
         // A slow KeePass lookup must retain its exact vault authorization:
@@ -62,9 +62,16 @@ public sealed class CredentialVault
             return database.IsUnlocked && database.SessionGeneration == authorizedSession
                 ? credential : null;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // KeePass is optional; vault miss + KeePass failure => no credential.
+            if (database.IsUnlocked && database.SessionGeneration == authorizedSession)
+                reportIssue?.Invoke(ex switch
+                {
+                    TimeoutException => "KeePassXC timed out. Check that the database is available.",
+                    System.IO.FileNotFoundException => "KeePass database missing. Select the database again.",
+                    UnauthorizedAccessException => "KeePass access was denied. Check permissions.",
+                    _ => "KeePassXC could not read this login. Check the installation, entry, master password and key file."
+                });
             return null;
         }
     }

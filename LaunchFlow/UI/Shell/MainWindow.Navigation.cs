@@ -44,6 +44,8 @@ public partial class MainWindow
         }
         ShortcutBox.Text = shortcut;
         ShortcutHelpLabel.Text = $"{shortcut} is active even while LaunchFlow is hidden in the tray.";
+        ShortcutHelpLabel.Foreground = new System.Windows.Media.SolidColorBrush(
+            System.Windows.Media.Color.FromRgb(0x86, 0xDB, 0xF3));
         AppendLog($"Global shortcut activated: {shortcut}.");
         return true;
     }
@@ -59,7 +61,14 @@ public partial class MainWindow
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (!_capturingShortcut) return;
-        if (e.Key == Key.Escape) { _capturingShortcut = false; CaptureButton.Content = "Change shortcut"; e.Handled = true; return; }
+        if (e.Key == Key.Escape)
+        {
+            _capturingShortcut = false;
+            CaptureButton.Content = "Change shortcut";
+            RestoreShortcutHelp();
+            e.Handled = true;
+            return;
+        }
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt
             or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin) return;
@@ -74,23 +83,99 @@ public partial class MainWindow
         _capturingShortcut = false;
         CaptureButton.Content = "Change shortcut";
         e.Handled = true;
-        if (!TrySetShortcut(requested))
-        {
-            MessageBox.Show(this, $"The shortcut {requested} could not be registered. Try another.",
-                "Shortcut unavailable", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
         var ownedVaultSession = VaultDatabase.Current.SessionGeneration;
-        if (!VaultDatabase.Current.IsUnlocked ||
-            VaultDatabase.Current.SessionGeneration != ownedVaultSession ||
-            _windowsLocked || _vaultLockInProgress || _exiting)
+        var ownedConfig = _configuration;
+        if (!VaultDatabase.Current.IsUnlocked || _windowsLocked ||
+            _vaultLockInProgress || _exiting)
         {
-            MessageBox.Show(this, "The vault changed before the shortcut could be saved. Unlock and try again.",
+            RestoreShortcutHelp();
+            MessageBox.Show(this, "Unlock the vault before changing the shortcut.",
                 "Shortcut not saved", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        _configuration.GlobalShortcut = requested;
-        _store.SaveDurable(_configuration, ownedVaultSession);
+        var oldActive = _shortcuts.ActiveShortcut;
+        var registered = false;
+        try
+        {
+            if (!TrySetShortcut(requested))
+            {
+                RestoreShortcutHelp();
+                MessageBox.Show(this, $"The shortcut {requested} is unavailable. Try another.",
+                    "Shortcut unavailable", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            registered = true;
+            if (VaultDatabase.Current.SessionGeneration != ownedVaultSession ||
+                !VaultDatabase.Current.IsUnlocked || _windowsLocked ||
+                _vaultLockInProgress || _exiting ||
+                !ReferenceEquals(ownedConfig, _configuration))
+                throw new InvalidOperationException("Vault or settings changed during shortcut update.");
+
+            // Never update the in-memory saved shortcut until the encrypted
+            // commit succeeds. Revert OS registration if it fails.
+            var snapshot = System.Text.Json.JsonSerializer.Deserialize<Configuration>(
+                System.Text.Json.JsonSerializer.Serialize(ownedConfig))
+                ?? throw new InvalidOperationException("Could not snapshot shortcut settings.");
+            snapshot.GlobalShortcut = requested;
+            _store.SaveDurable(snapshot, ownedVaultSession);
+            ownedConfig.GlobalShortcut = requested;
+        }
+        catch (Exception ex)
+        {
+            AppendLog("Shortcut save not confirmed: " + ex.GetType().Name);
+            if (registered)
+            {
+                var handle = new WindowInteropHelper(this).Handle;
+                if (string.IsNullOrEmpty(oldActive)) _shortcuts.Clear(handle, HotkeyId);
+                else if (!_shortcuts.TrySet(handle, oldActive, HotkeyId))
+                {
+                    _shortcuts.Clear(handle, HotkeyId);
+                    AppendLog("Previous global shortcut could not be restored.");
+                }
+            }
+            RestoreShortcutHelp();
+            MessageBox.Show(this,
+                "The shortcut change could not be saved. The previous shortcut was restored where possible. " +
+                "If a storage error occurred, restart LaunchFlow to confirm your saved setting.",
+                "Shortcut not saved", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void RestoreShortcutHelp()
+    {
+        var active = _shortcuts.ActiveShortcut;
+        ShortcutBox.Text = string.IsNullOrEmpty(active)
+            ? (string.IsNullOrWhiteSpace(_configuration.GlobalShortcut)
+                ? "Ctrl+M" : _configuration.GlobalShortcut)
+            : active;
+        ShortcutHelpLabel.Text = string.IsNullOrEmpty(active)
+            ? "This shortcut is not active. Choose another in Settings → Shortcuts."
+            : $"{active} is active even while LaunchFlow is hidden in the tray.";
+        ShortcutHelpLabel.Foreground = new System.Windows.Media.SolidColorBrush(
+            string.IsNullOrEmpty(active)
+                ? System.Windows.Media.Color.FromRgb(0xFF, 0xA9, 0x89)
+                : System.Windows.Media.Color.FromRgb(0x86, 0xDB, 0xF3));
+    }
+
+    private bool ConfirmDiscardPendingCredentialEntry()
+    {
+        if (_windowsLocked || _vaultLockInProgress || _exiting ||
+            (UsernameBox.Text.Length == 0 && PasswordInput.Password.Length == 0))
+            return true;
+        var config = _configuration;
+        var workflow = _editorSession.Selection;
+        var revision = _workspaceRevision;
+        var vaultSession = VaultDatabase.Current.SessionGeneration;
+        var answer = MessageBox.Show(this,
+            "You have entered credentials that have not been saved. Discard them and leave Passwords?",
+            "Discard unsaved login details?", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        return answer == MessageBoxResult.Yes &&
+            ReferenceEquals(config, _configuration) &&
+            ReferenceEquals(workflow, _editorSession.Selection) &&
+            revision == _workspaceRevision &&
+            vaultSession == VaultDatabase.Current.SessionGeneration &&
+            VaultDatabase.Current.IsUnlocked && !_windowsLocked &&
+            !_vaultLockInProgress && !_exiting;
     }
 
     private void ToggleSidebar_Click(object sender, RoutedEventArgs e)
@@ -140,6 +225,14 @@ public partial class MainWindow
             UsernameBox is null || PasswordInput is null || _revertingTab ||
             !ReferenceEquals(e.OriginalSource, SettingsTabs) || MainTabs.SelectedIndex != 1)
             return;
+        if (e.RemovedItems.Contains(SettingsTabs.Items[1]) &&
+            SettingsTabs.SelectedIndex != 1 && !ConfirmDiscardPendingCredentialEntry())
+        {
+            _revertingTab = true;
+            try { SettingsTabs.SelectedIndex = 1; }
+            finally { _revertingTab = false; }
+            return;
+        }
         UpdatePasswordSettingsAccess();
     }
 
@@ -172,6 +265,15 @@ public partial class MainWindow
             UsernameBox is null || PasswordInput is null) return;
         if (!ReferenceEquals(e.OriginalSource, MainTabs)) return;
         if (_revertingTab) { SyncTopNavigation(); return; }
+        if (MainTabs.SelectedIndex != 1 && SettingsTabs.SelectedIndex == 1 &&
+            !ConfirmDiscardPendingCredentialEntry())
+        {
+            _revertingTab = true;
+            try { MainTabs.SelectedIndex = 1; }
+            finally { _revertingTab = false; }
+            SyncTopNavigation();
+            return;
+        }
         // Preserve pending website edits before navigating away, including
         // navigation into Settings. Password inputs are still explicit-save only.
         try { ApplyCurrentEditor(); }

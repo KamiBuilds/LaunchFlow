@@ -45,7 +45,7 @@ public sealed class EnterprisePolicy
         if (key is null) return null; // Only a truly absent key is unmanaged on Windows.
         var names = new HashSet<string>(key.GetValueNames(), StringComparer.OrdinalIgnoreCase);
         var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
-        foreach (var name in new[] { "DisableAutomation", "DisableCredentialFill", "DisableCredentialStorage", "DisableExport", "DisableTeach", "RequireHttpsForCredentials", "AllowedHosts" })
+        foreach (var name in new[] { "DisableAutomation", "DisableCredentialFill", "DisableCredentialStorage", "DisableExport", "DisableTeach", "DisableUpdateChecks", "RequireHttpsForCredentials", "AllowedHosts" })
         {
             if (!names.Contains(name)) continue;
             var kind = key.GetValueKind(name);
@@ -59,6 +59,7 @@ public sealed class EnterprisePolicy
     public bool DisableCredentialFill { get; private init; }
     public bool DisableCredentialStorage { get; private init; }
     public bool DisableExport { get; private init; }
+    public bool DisableUpdateChecks { get; private init; }
     public bool DisableTeachMode { get; private init; }
     public bool RequireHttpsForCredentials { get; private init; }
     private bool DenyUrls { get; init; }
@@ -97,6 +98,7 @@ public sealed class EnterprisePolicy
                 DisableCredentialFill = Flag("DisableCredentialFill"),
                 DisableCredentialStorage = Flag("DisableCredentialStorage"),
                 DisableExport = Flag("DisableExport"),
+                DisableUpdateChecks = Flag("DisableUpdateChecks"),
                 DisableTeachMode = Flag("DisableTeach"),
                 RequireHttpsForCredentials = Flag("RequireHttpsForCredentials"),
                 Hosts = hosts
@@ -108,7 +110,7 @@ public sealed class EnterprisePolicy
             {
                 DisableAutomation = true, DisableCredentialFill = true,
                 DisableCredentialStorage = true, DisableExport = true,
-                DisableTeachMode = true, RequireHttpsForCredentials = true, DenyUrls = true
+                DisableUpdateChecks = true, DisableTeachMode = true, RequireHttpsForCredentials = true, DenyUrls = true
             };
         }
     }

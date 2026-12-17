@@ -4,7 +4,20 @@
 
 LaunchFlow is a small Windows app for people who open the same sites every day (work dashboards, shops, tools). It keeps your website passwords in an encrypted vault on *your* PC, opens each site on the screen you choose, and can replay safe clicks you recorded earlier.
 
-> Current build: **v0.8.15** (test build — not a signed public release yet).
+> Current build: **v0.8.16** (test build — not a signed public release yet).
+
+## Using the integration candidate
+
+Use a disposable Windows account and synthetic logins for evaluation. This build retains the existing vault format and installer identity. A test install under an existing Windows user can access that user's existing installation. Keep a verified encrypted backup before testing upgrades.
+
+- **Workspaces** saves a named group of enabled websites. Select the group to preview its browsers and screens. Disabled and deleted websites are skipped.
+- **Last run** shows per-site results for the current session. Locking clears the report. **Retry failed dashboards** excludes sign-in, recorded actions and destination redirects to avoid repeating sensitive operations.
+- **Settings → Startup** can open up to three independent dashboards concurrently. Sign-in and recorded actions run sequentially. The default remains sequential.
+- **Keep the current page** preserves the current route for dashboards on the same origin. Leave it off to restore the saved path, query and fragment. Recorded actions never use this preference.
+- **Screen placement** works with controlled Chromium browsers. Firefox and the Windows default browser choose their own screen. A disconnected named screen falls back to the primary display.
+- **KeePassXC** requires a system installation under Program Files on Windows. The app does not search the current working directory or PATH for an executable to receive your database password.
+- **Settings → Updates** checks for updates manually unless you enable startup checks. The default request goes to GitHub with your version in the user agent. Administrators can set the DWORD `DisableUpdateChecks` to 1 under `HKLM\SOFTWARE\Policies\LaunchFlow` in the 64-bit registry view. This affects the in-app check. Website launches and the standalone online installer still require network access.
+- **Universal installer** requires a trusted signature matching Setup. An unsigned test downloader cannot install releases. A publisher certificate change requires a new signed downloader.
 
 ---
 
@@ -17,7 +30,7 @@ source ZIP. Anyone receiving a clean install must create their **own** master
 password and their **own empty vault** on first launch.
 
 - To share the app with a normal user, send the versioned
-  `LaunchFlow-Setup-v0.8.15-x64.exe` built by `BUILD-INSTALLER.ps1`.
+  `LaunchFlow-Setup-v0.8.16-x64.exe` built by `BUILD-INSTALLER.ps1`.
 - To share all *source files*, run
   `./MAKE-SAFE-ZIP.ps1 -Kind Source` rather than manually compressing your
   working folder. This takes Git-tracked files only and refuses vault data.

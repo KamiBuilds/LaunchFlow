@@ -2,7 +2,7 @@ name: Windows installer — build and gated draft release
 
 on:
   push:
-    branches: ['fix/v0.8.7-vault-native-stabilization-20261125', 'fix/v0.8.8-reviewed-stabilization-20261125']
+    branches: ['integration/**', 'develop', 'fix/v0.8.7-vault-native-stabilization-20261125', 'fix/v0.8.8-reviewed-stabilization-20261125', 'fix/v0.8.10-release-gates-and-save-status-20261127', 'fix/v0.8.11-hide-redundant-settings-bar-20261127', 'fix/v0.8.12-identifier-autofill-and-ux-20261130']
   pull_request:
   workflow_dispatch:
     inputs:
@@ -37,7 +37,7 @@ jobs:
   portable-regressions:
     name: Linux browser regressions (Windows platform seams simulated)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -108,6 +108,12 @@ jobs:
         run: dotnet run --project tests/runtime/RuntimeTests.csproj -c Release --no-build -- --monitor-only
       - name: Exercise production automation with synthetic browser fixtures
         run: dotnet run --project tests/runtime/RuntimeTests.csproj -c Release --no-build
+      - name: Verify KeePass process lifetimes with isolated fixtures
+        run: |
+          dotnet build tests/keepass-process/KeePassProcessTests.csproj -c Release -warnaserror
+          for suite in healthy pressure blocked oracle-controls cleanup-controls; do
+            dotnet run --project tests/keepass-process -c Release --no-build -- "$suite"
+          done
       - name: Exercise privacy-safe diagnostic export
         run: dotnet run --project tests/diagnostics/DiagnosticTests.csproj -c Release
       - name: Exercise Hello consent ordering and reset admission (synthetic)
@@ -210,6 +216,13 @@ jobs:
             Remove-Item Env:LAUNCHFLOW_TEST_VAULT_PATH -ErrorAction SilentlyContinue
             Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
           }
+      - name: Exercise keyboard navigation and accessibility in the isolated WPF fixture
+        shell: pwsh
+        run: |
+          dotnet build tests/native-accessibility/MainTabsAccessibility.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { throw 'Accessibility fixture did not build' }
+          dotnet tests/native-accessibility/bin/Release/net8.0-windows/MainTabsAccessibility.dll LaunchFlow/UI/Shell/MainWindow.xaml LaunchFlow/App.xaml "$env:RUNNER_TEMP/lf-accessibility"
+          if ($LASTEXITCODE -ne 0) { throw 'Accessibility fixture failed' }
       - name: Install Inno Setup (builder only)
         shell: pwsh
         run: |

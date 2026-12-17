@@ -52,7 +52,7 @@ public sealed record ConfigurationEditDraft(
     string GlobalShortcut,
     string KeePassDatabasePath,
     string KeePassKeyFilePath,
-    bool ShortcutTipShown)
+    bool ShortcutTipShown, bool CheckUpdatesOnStartup = false, bool ParallelOpenOnly = false, bool PreserveDashboardPage = false)
 {
     public void Apply(Configuration configuration)
     {
@@ -73,6 +73,9 @@ public sealed record ConfigurationEditDraft(
         configuration.DiagnosticsLogEnabled = false;
         configuration.PreferTaskSchedulerAutostart = PreferTaskSchedulerAutostart;
         configuration.UpdateFeedUrl = UpdateFeedUrl;
+        configuration.CheckUpdatesOnStartup = CheckUpdatesOnStartup;
+        configuration.ParallelOpenOnly = ParallelOpenOnly;
+        configuration.PreserveDashboardPage = PreserveDashboardPage;
         configuration.UnlockDelaySeconds = UnlockDelaySeconds;
         configuration.VaultLockMinutes = VaultLockMinutes;
         configuration.GlobalShortcut = GlobalShortcut;

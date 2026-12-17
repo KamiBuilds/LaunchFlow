@@ -24,8 +24,8 @@ public static class LoginRecipe
 
     public static string DisplayName(string? value) => Normalize(value) switch
     {
-        SamePage => "Email and password on the same page",
-        EmailThenPassword => "Email first, then password on the next step",
+        SamePage => "Username/email and password on the same page",
+        EmailThenPassword => "Username/email first, then password on the next step",
         CustomSelectors => "Special field layout (set with help if needed)",
         Sso => "Company / browser sign-in (you finish in the browser)",
         _ => "Not learned yet — LaunchFlow remembers it after a successful sign-in"

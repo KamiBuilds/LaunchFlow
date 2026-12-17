@@ -346,6 +346,7 @@ internal static class EngineBehaviorTests
     {
         await using var browser = await playwright.Chromium.LaunchAsync(new() { Headless = true });
         var failures = new List<string>();
+        foreach (var preserve in new[] { false, true })
         foreach (var current in new[] { "http://origin.test/old", "https://origin.test:8443/old", "https://origin.test/already-signed-in" })
         {
             await using var context = await browser.NewContextAsync();
@@ -355,10 +356,11 @@ internal static class EngineBehaviorTests
             var workflow = new WebsiteWorkflow { StartUrl = "https://origin.test/start", AutoLogin = false };
             await using var engine = new AutomationEngine(new CredentialVault());
             Track(engine, workflow, context, page);
-            var result = await engine.RunAsync(new[] { workflow }, CancellationToken.None);
-            var expected = current.EndsWith("already-signed-in", StringComparison.Ordinal) ? current : workflow.StartUrl;
+            var result = await engine.RunAsync(new[] { workflow }, CancellationToken.None,
+                configuration: new Configuration { PreserveDashboardPage = preserve });
+            var expected = preserve && current.EndsWith("already-signed-in", StringComparison.Ordinal) ? current : workflow.StartUrl;
             CheckOrCollect(result.FinishedCount == 1 && page.Url == expected,
-                "page reuse requires exact scheme and authority: " + current, failures);
+                "dashboard preserve=" + preserve + " requires exact scheme and authority: " + current, failures);
         }
         if (failures.Count > 0) throw new Exception(string.Join("; ", failures));
     }

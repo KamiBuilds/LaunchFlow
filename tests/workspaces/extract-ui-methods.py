@@ -26,6 +26,7 @@ using Microsoft.Playwright;
 using Forms = System.Windows.Forms;
 partial class UiFixture
 {
+    public Task Retry() => RunEnabledAsync(retryFailed: true);
     public Task Run(bool selected = false, WorkspaceProfile? workspace = null) => RunEnabledAsync(selected, workspace);
     public Task Lock(string message = "test") => SecureVaultLockAsync(message);
     public Task Teach(WebsiteWorkflow workflow) => SaveTaughtStepsAsync(workflow, new FakePage());

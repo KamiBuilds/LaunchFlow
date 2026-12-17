@@ -53,6 +53,8 @@ public partial class MainWindow
             // Revoke first. CloseSessions is the engine's cancellation/dispatch barrier;
             // awaiting a dispatched fill before closing its context can stall forever.
             VaultDatabase.Current.Lock();
+            LastRunDetails.Text = "No completed run this session.";
+            _runUi.RememberFailures(Array.Empty<Guid>(), _workspaceRevision);
             UpdateRunButtons();
             try { _runUi.Cancellation?.Cancel(); }
             catch (Exception ex) { AppendLog("Cancellation callback failed during lock: " + ex.GetType().Name); }

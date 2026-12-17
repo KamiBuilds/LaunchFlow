@@ -194,6 +194,7 @@ public sealed partial class AutomationEngine
 
     private async Task PositionWindowAsync(IPage page, WebsiteWorkflow workflow)
     {
+        ICDPSession? cdp = null;
         try
         {
             try { await page.BringToFrontAsync().ConfigureAwait(false); }
@@ -201,8 +202,15 @@ public sealed partial class AutomationEngine
             var monitors = MonitorService.GetMonitors();
             var monitor = MonitorService.Resolve(workflow, monitors);
             var bounds = monitor.Bounds;
-            // Chromium-only CDP window placement; Firefox quietly skips.
-            var cdp = await page.Context.NewCDPSessionAsync(page).ConfigureAwait(false);
+            if (workflow.Browser.Contains("Firefox", StringComparison.OrdinalIgnoreCase))
+            {
+                Log("Firefox manages its own window position. Choose Edge or Chrome for monitor placement.");
+                return;
+            }
+            if (!string.IsNullOrEmpty(workflow.MonitorDeviceName) &&
+                !string.Equals(workflow.MonitorDeviceName, monitor.DeviceName, StringComparison.OrdinalIgnoreCase))
+                Log("The saved display is disconnected. Using the primary display until it returns.");
+            cdp = await page.Context.NewCDPSessionAsync(page).ConfigureAwait(false);
             var windowJson = await cdp.SendAsync("Browser.getWindowForTarget").ConfigureAwait(false);
             if (!windowJson.HasValue) return;
             var windowId = windowJson.Value.GetProperty("windowId").GetInt32();
@@ -232,6 +240,12 @@ public sealed partial class AutomationEngine
         catch (Exception)
         {
             Log("Could not maximize the browser on the selected screen.");
+        }
+        finally
+        {
+            if (cdp is not null)
+                try { await cdp.DetachAsync().ConfigureAwait(false); }
+                catch (PlaywrightException) { /* Page or context already closed. */ }
         }
     }
 

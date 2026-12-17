@@ -4,6 +4,28 @@ using LaunchFlow.Services;
 
 var tests = new List<(string Name, Func<Task> Body)>
 {
+    ("retry dispatches only failed dashboards without actions or login", async () =>
+    {
+        var ui = new UiFixture();
+        var failed = ui._configuration.Workflows[0];
+        failed.AutoLogin = false;
+        failed.Steps.Clear();
+        var other = new WebsiteWorkflow { AutoLogin = false };
+        var interactive = new WebsiteWorkflow { AutoLogin = true };
+        ui._configuration.Workflows.AddRange(new[] { other, interactive });
+        var result = new AutomationEngine.RunResult { FailedCount = 2 };
+        result.Failures.Add(new(failed.Id, failed.Name, "offline"));
+        result.Failures.Add(new(interactive.Id, interactive.Name, "offline"));
+        ui._runner.RunRelease.SetResult(result);
+        await ui.Run();
+        ui._runner.RunRelease = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        ui._runner.RunRelease.SetResult(new());
+        await ui.Retry();
+        Check(ui.LastRunDetails.Text.Contains("finished in"), "visible run summary");
+        Check(ui._runner.RunCalls == 2 && ui._runner.LastRun.SequenceEqual(new[] { failed }), "retry scope");
+        await ui.Retry();
+        Check(ui._runner.RunCalls == 2, "stale retry after success");
+    }),
     ("vault key and editor lock immediately while slow browser cleanup yields to the UI", async () =>
     {
         var ui = new UiFixture();
@@ -1359,9 +1381,9 @@ partial class UiFixture
     public Task? _profileSealTask;
     public Task? _finalRunnerDisposeTask;
     public string? _keepassMasterPassword;
-    public readonly Control StopButton = new() { IsEnabled = false }, RunAllButton = new(), RunSelectedButton = new(), RunWorkspaceButton = new(), PreviewWorkspaceButton = new(), TeachButton = new(), RepairButton = new(), MainTabs = new();
+    public readonly Control RetryFailedButton = new(), SaveWorkspaceButton = new(), StopButton = new() { IsEnabled = false }, RunAllButton = new(), RunSelectedButton = new(), RunWorkspaceButton = new(), PreviewWorkspaceButton = new(), TeachButton = new(), RepairButton = new(), MainTabs = new();
     public readonly Control WorkspaceCombo = new(), WorkspaceNameBox = new();
-    public readonly Control WorkflowStatusLabel = new();
+    public readonly Control WorkflowStatusLabel = new(), LastRunDetails = new();
     public Action? PromptHook;
     public int Prompts;
     public bool Cleared;

@@ -63,6 +63,12 @@ internal static class BootstrapperFormTests
             form = CreateForm(client);
             await Invoke(form, "CheckLatestAsync");
             Process.Reset();
+            PublisherTrust.Reject = true;
+            await Invoke(form, "DownloadAndRunAsync");
+            Assert(Process.StartCalls == 0 && Read<Label>(form, "_details").Text == "Fixture signing refusal.",
+                "Publisher refusal must prevent process launch.");
+            PublisherTrust.Reject = false;
+            Console.WriteLine("PASS publisher refusal blocks launch");
             var operation = Invoke(form, "DownloadAndRunAsync");
             string? setupPath = null;
             try

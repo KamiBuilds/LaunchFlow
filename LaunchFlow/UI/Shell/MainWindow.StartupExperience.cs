@@ -71,8 +71,16 @@ public partial class MainWindow
         var handle = new WindowInteropHelper(this).Handle;
         _windowSource = HwndSource.FromHwnd(handle);
         _windowSource?.AddHook(HotkeyHook);
-        RunOptionalStartupUiStep(() => TrySetShortcut(
-            string.IsNullOrWhiteSpace(_configuration.GlobalShortcut) ? "Ctrl+M" : _configuration.GlobalShortcut));
+        RunOptionalStartupUiStep(() =>
+        {
+            var shortcut = string.IsNullOrWhiteSpace(_configuration.GlobalShortcut)
+                ? "Ctrl+M" : _configuration.GlobalShortcut;
+            if (!TrySetShortcut(shortcut))
+            {
+                RestoreShortcutHelp();
+                AppendLog("Configured global shortcut could not be registered. Choose a different shortcut.");
+            }
+        });
         // A malformed legacy workflow or editor selection must not prevent the
         // user from getting the main window open to inspect and fix it.
         try { EnsureStartupWorkflowVisible(); }
@@ -94,7 +102,8 @@ public partial class MainWindow
         // A second launch might have arrived during the first-run setup wizard.
         ((App)System.Windows.Application.Current).NotifyMainWindowReady(this);
         Dispatcher.BeginInvoke(new Action(() => RunOptionalStartupUiStep(MaybeShowWelcomeChecklist)));
-        Dispatcher.BeginInvoke(new Action(() => _ = SafeStartupUpdateCheckAsync()));
+        if (_configuration.CheckUpdatesOnStartup)
+            Dispatcher.BeginInvoke(new Action(() => _ = SafeStartupUpdateCheckAsync()));
     }
 
     private static void RunOptionalStartupUiStep(Action action)
@@ -282,6 +291,11 @@ public partial class MainWindow
     {
         try
         {
+            if (EnterprisePolicy.Current.DisableUpdateChecks)
+            {
+                UpdateStatusLabel.Text = "Update checks are disabled by your administrator.";
+                return;
+            }
             var info = await UpdateChecker.CheckAsync(_configuration.UpdateFeedUrl,
                 diagnosticsLogEnabled: _configuration.DiagnosticsLogEnabled);
             UpdateStatusLabel.Text = info.Message;

@@ -9,6 +9,15 @@ public sealed class RunUiOperationController
     private bool _statusActive;
     private CancellationTokenSource? _cancellation;
     private Task? _engineTask;
+    private HashSet<Guid> _retry = new();
+    private long _retryRevision;
+    public void RememberFailures(IEnumerable<Guid> ids, long revision)
+    {
+        _retry = ids.ToHashSet();
+        _retryRevision = revision;
+    }
+    public bool CanRetry(Guid id, long revision) => revision == _retryRevision && _retry.Contains(id);
+    public bool HasFailures(long revision) => revision == _retryRevision && _retry.Count > 0;
     public bool IsRunning => _activeLease != 0;
     public bool CanStop => IsRunning && _cancellation is { IsCancellationRequested: false };
     public bool IsCancellationRequested => _cancellation?.IsCancellationRequested == true;

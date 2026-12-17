@@ -101,7 +101,6 @@ public static class KeePassXcService
                            !line.EndsWith('/') &&
                            !line.StartsWith("Enter password", StringComparison.OrdinalIgnoreCase))
             .Distinct(StringComparer.Ordinal)
-            .Take(1000)
             .ToArray();
     }
 
@@ -115,7 +114,7 @@ public static class KeePassXcService
 
         var cli = ResolveCliPath()
                   ?? throw new InvalidOperationException(
-                      "keepassxc-cli was not found. Install KeePassXC and ensure keepassxc-cli is on PATH, " +
+                      "keepassxc-cli was not found. Install KeePassXC in Program Files, " +
                       "or import credentials into the LaunchFlow vault instead.");
 
         var psi = new ProcessStartInfo(cli)
@@ -208,48 +207,27 @@ public static class KeePassXcService
 
     private static string? ResolveCliPath()
     {
-        var candidates = new[]
+        // Never start a lookup process or resolve a Windows CLI from the
+        // working directory or a user-controlled PATH before sending a secret.
+        if (OperatingSystem.IsWindows())
         {
-            "keepassxc-cli",
-            "keepassxc-cli.exe",
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-                "KeePassXC", "keepassxc-cli.exe"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
-                "KeePassXC", "keepassxc-cli.exe"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "Programs", "KeePassXC", "keepassxc-cli.exe")
-        };
-
-        foreach (var candidate in candidates)
-        {
-            try
+            foreach (var folder in new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 })
             {
-                if (candidate.Contains(Path.DirectorySeparatorChar) || candidate.Contains(Path.AltDirectorySeparatorChar))
-                {
-                    if (File.Exists(candidate)) return candidate;
-                    continue;
-                }
-
-                var psi = new ProcessStartInfo
-                {
-                    FileName = OperatingSystem.IsWindows() ? "where" : "which",
-                    Arguments = candidate,
-                    RedirectStandardOutput = true,
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                };
-                using var process = Process.Start(psi);
-                var path = process?.StandardOutput.ReadLine()?.Trim();
-                process?.WaitForExit(5000);
-                if (!string.IsNullOrWhiteSpace(path) && File.Exists(path)) return path;
+                var root = Environment.GetFolderPath(folder);
+                if (string.IsNullOrEmpty(root) || !Path.IsPathFullyQualified(root)) continue;
+                var cli = Path.Combine(root, "KeePassXC", "keepassxc-cli.exe");
+                if (File.Exists(cli)) return cli;
             }
-            catch
-            {
-                // try next candidate
-            }
+            return null;
         }
 
+        // Portable test harness uses an isolated fixture directory.
+        foreach (var folder in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator))
+        {
+            if (!Path.IsPathFullyQualified(folder)) continue;
+            var cli = Path.Combine(folder, "keepassxc-cli");
+            if (File.Exists(cli)) return cli;
+        }
         return null;
     }
-
 }

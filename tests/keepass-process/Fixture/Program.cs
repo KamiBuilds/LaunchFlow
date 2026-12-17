@@ -68,7 +68,9 @@ if (mode is "wrong-master" or "missing")
     await Console.Error.WriteAsync(master);
     return 7;
 }
-if (listing)
+if (mode == "large")
+    await Console.Out.WriteAsync(string.Join("\n", Enumerable.Range(1, 1200).Select(i => "Group/" + i)));
+else if (listing)
     await Console.Out.WriteAsync("Enter password:\r\nGroup/\r\nGroup/MiXeD  Entry \r\nGroup/mixed  entry \nGroup/MiXeD  Entry \n");
 else if (mode == "multiline")
     await Console.Out.WriteAsync("user\nfirst\nsecond\n");

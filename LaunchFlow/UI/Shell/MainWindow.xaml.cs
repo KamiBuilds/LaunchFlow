@@ -128,6 +128,9 @@ public partial class MainWindow : Window
         NotifyCheck.IsChecked = _configuration.TrayNotificationsEnabled;
         SealProfilesCheck.IsChecked = _configuration.SealBrowserProfilesOnLock;
         TaskSchedulerCheck.IsChecked = _configuration.PreferTaskSchedulerAutostart;
+        CheckUpdatesOnStartupBox.IsChecked = _configuration.CheckUpdatesOnStartup;
+        ParallelOpenBox.IsChecked = _configuration.ParallelOpenOnly;
+        PreservePageBox.IsChecked = _configuration.PreserveDashboardPage;
         UpdateFeedBox.Text = _configuration.UpdateFeedUrl ?? "";
         MonitorCombo.ItemsSource = MonitorService.GetMonitors();
         MonitorCombo.SelectedIndex = 0;
@@ -151,7 +154,7 @@ public partial class MainWindow : Window
             KeePassDbBox, KeePassKeyBox, UpdateFeedBox })
             input.TextChanged += (_, _) => MarkUnsavedChanges();
         foreach (var toggle in new[] { AutoLoginCheck, StartupCheck, UnlockCheck,
-            LaunchCheck, TrayCheck, NotifyCheck, SealProfilesCheck, TaskSchedulerCheck })
+            LaunchCheck, TrayCheck, NotifyCheck, SealProfilesCheck, TaskSchedulerCheck, CheckUpdatesOnStartupBox, ParallelOpenBox, PreservePageBox })
         {
             toggle.Checked += (_, _) => MarkUnsavedChanges();
             toggle.Unchecked += (_, _) => MarkUnsavedChanges();
@@ -289,6 +292,9 @@ public partial class MainWindow : Window
     {
         bool available = !_runUi.IsRunning && !_vaultLockInProgress && !_teachUi.IsBusy && !_windowsLocked && !_exiting && _finalRunnerDisposeTask is null;
         RunAllButton.IsEnabled = available;
+        RetryFailedButton.Visibility = _runUi.HasFailures(_workspaceRevision) ? Visibility.Visible : Visibility.Collapsed;
+        RetryFailedButton.IsEnabled = available;
+        SaveWorkspaceButton.IsEnabled = available;
         RunSelectedButton.IsEnabled = available;
         var savedWorkspaceSelected = _configuration is not null &&
             WorkspaceCatalog.IsCurrentSelection(_configuration,

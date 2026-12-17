@@ -22,6 +22,7 @@ namespace LaunchFlow;
 /// <summary>Workflow runs, recorder sessions and user-attention orchestration.</summary>
 public partial class MainWindow
 {
+    private void RetryFailed_Click(object sender, RoutedEventArgs e) => _ = RunEnabledAsync(retryFailed: true);
     private void Run_Click(object sender, RoutedEventArgs e) => _ = RunEnabledAsync();
     private void RunSelected_Click(object sender, RoutedEventArgs e) => _ = RunEnabledAsync(onlySelected: true);
 
@@ -264,7 +265,7 @@ public partial class MainWindow
         UpdateRunButtons();
     }
 
-    private async Task RunEnabledAsync(bool onlySelected = false, WorkspaceProfile? workspace = null)
+    private async Task RunEnabledAsync(bool onlySelected = false, WorkspaceProfile? workspace = null, bool retryFailed = false)
     {
         if (_runUi.IsRunning || _runner.IsRunning || _vaultLockInProgress || _windowsLocked || _teachUi.IsBusy || _exiting || _finalRunnerDisposeTask is not null || !AutomationAllowed()) return;
         // Own the UI operation before any modal prompt can pump another hotkey/tray event.
@@ -287,12 +288,17 @@ public partial class MainWindow
                 return;
             }
             if (!SaveAll()) return;
-            var toRun = onlySelected
+            bool RetryEligible(WebsiteWorkflow w) => w.Enabled && !w.AutoLogin && w.Steps.Count == 0 &&
+                string.IsNullOrWhiteSpace(w.DestinationUrl) && _runUi.CanRetry(w.Id, launchRevision);
+            var toRun = retryFailed ? _configuration.Workflows.Where(RetryEligible).ToList() : onlySelected
                 ? (_editorSession.Selection is null ? new List<WebsiteWorkflow>() : new List<WebsiteWorkflow> { _editorSession.Selection })
                 : workspace is not null
                     ? workspace.Resolve(_configuration).ToList()
                     : _configuration.Workflows.Where(workflow => workflow.Enabled).ToList();
             if (toRun.Count == 0) { AppendLog("No enabled workflows to run."); return; }
+            bool PendingIsCurrent() => retryFailed
+                ? launchRevision == _workspaceRevision && _configuration.Workflows.Where(RetryEligible).SequenceEqual(toRun)
+                : WorkspaceCatalog.PendingRunIsCurrent(_configuration, toRun, onlySelected, workspace, launchRevision, _workspaceRevision);
             if (!EnsureFirefoxAutomationReady(toRun)) return;
             // Readiness modal can admit Teach; revalidate mutual exclusion after it returns.
             if (_teachUi.IsBusy || _runner.IsRunning || _vaultLockInProgress || _windowsLocked || _exiting)
@@ -300,8 +306,7 @@ public partial class MainWindow
                 AppendLog("Another operation started during browser setup. Run again when idle.");
                 return;
             }
-            if (!WorkspaceCatalog.PendingRunIsCurrent(
-                    _configuration, toRun, onlySelected, workspace, launchRevision, _workspaceRevision) ||
+            if (!PendingIsCurrent() ||
                 (onlySelected && !ReferenceEquals(_editorSession.Selection, toRun[0])) ||
                 (workspace is not null && (!ReferenceEquals(WorkspaceCombo.SelectedItem, workspace) ||
                     !WorkspaceCatalog.IsCurrentSelection(_configuration, workspace, WorkspaceNameBox.Text))))
@@ -313,8 +318,7 @@ public partial class MainWindow
             if (toRun.Any(workflow => !AutomationAllowed(workflow))) return;
             if (!EnsureKeePassPasswordForRun(toRun)) return;
             if (_windowsLocked || _vaultLockInProgress || _exiting || !VaultDatabase.Current.IsUnlocked ||
-                !WorkspaceCatalog.PendingRunIsCurrent(
-                    _configuration, toRun, onlySelected, workspace, launchRevision, _workspaceRevision) ||
+                !PendingIsCurrent() ||
                 (onlySelected && !ReferenceEquals(_editorSession.Selection, toRun[0])) ||
                 (workspace is not null && (!ReferenceEquals(WorkspaceCombo.SelectedItem, workspace) ||
                     !WorkspaceCatalog.IsCurrentSelection(_configuration, workspace, WorkspaceNameBox.Text))) ||
@@ -331,6 +335,8 @@ public partial class MainWindow
             UpdateRunButtons();
             WorkflowStatusLabel.Text = LocalizationService.Text("Running", _configuration.UiLanguage);
             _runUi.BeginStatus(runLease);
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            _runUi.RememberFailures(Array.Empty<Guid>(), launchRevision);
             var engineTask = _runner.RunAsync(toRun, cancellation.Token,
                 includeDisabled: onlySelected, configuration: _configuration, keepassMasterPassword: _keepassMasterPassword);
             if (!_runUi.TrackTask(runLease, engineTask))
@@ -338,6 +344,28 @@ public partial class MainWindow
             var result = await engineTask;
             _runUi.EndStatus(runLease);
             if (cancellation.IsCancellationRequested || _windowsLocked || _vaultLockInProgress || _exiting) return;
+            var failed = result.Failures.Select(item => item.WorkflowId).ToHashSet();
+            _runUi.RememberFailures(toRun.Where(w => failed.Contains(w.Id) && w.Enabled &&
+                !w.AutoLogin && w.Steps.Count == 0 && string.IsNullOrWhiteSpace(w.DestinationUrl))
+                .Select(w => w.Id), launchRevision);
+            var summary = new List<string>
+            {
+                $"{result.FinishedCount}/{toRun.Count} finished in {watch.Elapsed.TotalSeconds:0.0}s"
+            };
+            foreach (var item in toRun)
+            {
+                var failure = result.Failures.FirstOrDefault(x => x.WorkflowId == item.Id);
+                var signIn = result.LoginNeedsAttention.FirstOrDefault(x => x.WorkflowId == item.Id);
+                var detail = failure?.Reason ?? signIn?.Reason ?? "Finished";
+                if (item.Browser.Contains("Firefox", StringComparison.OrdinalIgnoreCase) ||
+                    item.Browser.Contains("Default", StringComparison.OrdinalIgnoreCase))
+                    detail += " · Browser chooses screen";
+                else if (!string.IsNullOrWhiteSpace(item.MonitorDeviceName) &&
+                         !monitors.Any(m => string.Equals(m.DeviceName, item.MonitorDeviceName, StringComparison.OrdinalIgnoreCase)))
+                    detail += " · Preferred screen disconnected";
+                summary.Add($"{item.Name} — {detail}");
+            }
+            LastRunDetails.Text = string.Join(Environment.NewLine, summary);
             PersistLearnedLoginRecipes(result);
             var attention = result.LoginNeedsAttention;
             var steps = result.StepsNeedAttention;

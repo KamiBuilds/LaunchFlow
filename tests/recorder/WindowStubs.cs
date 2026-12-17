@@ -64,7 +64,7 @@ namespace LaunchFlow.Services
     public static class DarkWindowChrome { public static void Apply(object window) { } }
     public sealed class CredentialVault
     {
-        public Models.SiteCredential? Read(Models.WebsiteWorkflow workflow, Models.Configuration? configuration, string? master) =>
+        public Models.SiteCredential? Read(Models.WebsiteWorkflow workflow, Models.Configuration? configuration, string? master, Action<string>? reportIssue = null) =>
             throw new NotSupportedException("Recorder replay tests must not request real credentials.");
     }
     public static class ProfileVaultService

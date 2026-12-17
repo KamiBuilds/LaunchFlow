@@ -15,6 +15,14 @@ namespace Microsoft.Win32
 }
 namespace LaunchFlow.UniversalInstaller
 {
+    internal static class PublisherTrust
+    {
+        internal static bool Reject;
+        internal static void Verify(string path)
+        {
+            if (Reject) throw new InvalidDataException("Fixture signing refusal.");
+        }
+    }
     // Name resolution shadows System.Diagnostics.Process only in this disposable harness.
     internal sealed class Process : IDisposable
     {

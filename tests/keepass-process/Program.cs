@@ -31,7 +31,7 @@ if (args.FirstOrDefault() == "--case")
                 mode == "no-password" ? null : secret);
     }
     catch (Exception ex) { failure = ex; }
-    // Explicit oracle fault controls, separate from the 15 product-process cases.
+    // Explicit oracle fault controls, separate from the 16 product-process cases.
     var injection = Environment.GetEnvironmentVariable("LF_PIPE_ORACLE");
     if (injection == "success") failure = null;
     if (injection == "unrelated") failure = new InvalidOperationException("unrelated synthetic parser failure");
@@ -58,7 +58,8 @@ if (args.FirstOrDefault() == "--case")
         else
         {
             Require(failure is null, "unexpected operation failure");
-            if (operation == "list")
+            if (mode == "large") Require(entries?.Count == 1200 && entries.Last() == "Group/1200", "large listing");
+            else if (operation == "list")
                 Require(entries is not null && entries.SequenceEqual(new[] { "Group/MiXeD  Entry ", "Group/mixed  entry " }, StringComparer.Ordinal), "exact listing identity");
             else
                 Require(credential is not null && credential.Username == (mode == "empty-user" ? "" : "  User  Name ") &&
@@ -79,6 +80,7 @@ var group = args.FirstOrDefault() ?? "all";
 var cases = new List<(string Mode, string Operation, string Control)>();
 if (group is "all" or "healthy")
 {
+    cases.Add(("large", "list", ""));
     foreach (var mode in new[] { "healthy", "no-password", "key-file", "wrong-master" })
         foreach (var operation in new[] { "list", "read" }) cases.Add((mode, operation, ""));
     foreach (var mode in new[] { "empty-user", "missing", "multiline" }) cases.Add((mode, "read", ""));

@@ -28,14 +28,12 @@ required = {"MainTabs", "WorkflowsNav", "SettingsNav", "SettingsTabs",
             "WorkspaceNameBox", "SaveWorkspaceButton", "RunWorkspaceButton",
             "WorkflowStatusLabel", "HeaderVersionLabel", "CurrentVersionLabel"}
 check(required.issubset(named), "website navigation and legacy workspace compatibility controls retained")
-legacy = named.get("LegacyWorkspacePanel")
-check(legacy is not None and legacy.get("Visibility") == "Collapsed" and
-      legacy.get("IsHitTestVisible") == "False" and
-      legacy.get("Focusable") == "False" and
-      {child.get(xns + "Name") for child in legacy.iter() if child.get(xns + "Name")} >=
-      {"WorkspaceCombo", "WorkspaceNameBox", "SaveWorkspaceButton",
-       "PreviewWorkspaceButton", "RunWorkspaceButton"},
-      "workspace profile controls are inaccessible and hidden while legacy profile data remains usable")
+panel = named.get("WorkspacePanel")
+check(panel is not None and panel.tag.endswith("Expander") and panel.get("IsExpanded") == "False" and
+      panel.get("Visibility", "Visible") == "Visible" and panel.get("IsHitTestVisible", "True") == "True" and
+      {child.get(xns + "Name") for child in panel.iter()} >=
+      {"WorkspaceCombo", "WorkspaceNameBox", "SaveWorkspaceButton", "PreviewWorkspaceButton", "RunWorkspaceButton"},
+      "workspace management is keyboard reachable and initially folded")
 markup = ET.tostring(ui, encoding="unicode")
 check('Text="YOUR WEBSITES"' in markup and
       'Content="+ Add website"' in markup and
@@ -43,7 +41,7 @@ check('Text="YOUR WEBSITES"' in markup and
       'Text="New / existing name"' not in markup and
       'Text="Saved workspace"' not in markup and
       'Text="Everything ready for your next shift."' not in markup,
-      "website list and Run all form the only visible workflow-management experience")
+      "website list and Run all form the primary workflow-management experience")
 # Keep the primary Run / Stop group truly centered at every window width.
 toolbar = named.get("ActionToolbar")
 presentation = "{http://schemas.microsoft.com/winfx/2006/xaml/presentation}"
@@ -51,7 +49,9 @@ grid_column = "Grid.Column"  # XAML attached property is an unprefixed XML attri
 columns = toolbar.find(presentation + "Grid.ColumnDefinitions") if toolbar is not None else None
 direct_children = list(toolbar) if toolbar is not None else []
 centred_group = [child for child in direct_children if child.get(grid_column) == "1"]
-right_group = [child for child in direct_children if child.get(grid_column) == "2"]
+help_buttons = [el for el in ui.iter()
+                if el.tag == presentation + "Button"
+                and el.get("Content") in {"Getting started", "About"}]
 check(toolbar is not None and
       toolbar.get("SizeChanged") == "ActionToolbar_SizeChanged" and
       columns is not None and
@@ -59,10 +59,83 @@ check(toolbar is not None and
       len(centred_group) == 1 and
       any(node.get(xns + "Name") == "RunAllButton" for node in centred_group[0].iter()) and
       any(node.get(xns + "Name") == "StopButton" for node in centred_group[0].iter()) and
-      len(right_group) == 1 and
-      any(node.get("Content") == "Getting started" for node in right_group[0].iter()) and
-      any(node.get("Content") == "About" for node in right_group[0].iter()),
-      "toolbar has symmetric sides, centered primary actions and right-aligned help")
+      len(help_buttons) == 2 and
+      all(button.get("{clr-namespace:System.Windows.Shell;assembly=PresentationFramework}WindowChrome.IsHitTestVisibleInChrome")
+          == "True" or button.get("shell:WindowChrome.IsHitTestVisibleInChrome") == "True"
+          for button in help_buttons),
+      "toolbar centers website actions; title bar retains help and About")
+check(toolbar is not None and
+      'Binding="{Binding IsChecked, ElementName=SettingsNav}"' in markup and
+      'Value="Collapsed"' in markup and
+      ui.find(presentation + "Grid/" + presentation + "Grid.RowDefinitions/"
+              + presentation + "RowDefinition").get("Height") == "Auto",
+      "settings navigation hides website-only toolbar and reclaims title-bar space")
+# Routine Settings autosave has no permanent save/status toolbar. The
+# same dark-themed control is available only if an actual write or startup
+# registration FAILED. Existing password editors keep their explicit Save.
+settings_strip = named.get("SettingsSaveStrip")
+settings_button = named.get("SettingsSaveNowButton")
+settings_status = named.get("SettingsSaveStatus")
+settings_hint = named.get("SettingsSaveHint")
+def has_visibility_trigger(element, state):
+    return (element is not None and
+            any(el.tag == presentation + "DataTrigger" and
+                el.get("Binding") == "{Binding Text, ElementName=SaveStatusLabel}" and
+                el.get("Value") == state and
+                any(n.tag == presentation + "Setter" and
+                    n.get("Property") == "Visibility" and n.get("Value") == "Visible"
+                    for n in el.iter())
+                for el in element.iter()))
+check(settings_strip is not None and
+      any(s.tag == presentation + "Setter" and
+          s.get("Property") == "Visibility" and s.get("Value") == "Collapsed"
+          for s in settings_strip.iter()) and
+      has_visibility_trigger(settings_strip, "Save failed") and
+      has_visibility_trigger(settings_strip, "Saved · Startup setup failed") and
+      not has_visibility_trigger(settings_strip, "Unsaved changes"),
+      "Settings saves automatically; no persistent bar, only actionable failures")
+check(settings_button is not None and
+      settings_button.get("Click") == "Save_Click" and
+      settings_button.get("ToolTip") == "Retry the failed settings operation" and
+      any(el.tag == presentation + "Style" and
+          el.get("BasedOn") == "{StaticResource {x:Type Button}}"
+          for el in settings_button.iter()) and
+      any(el.tag == presentation + "Setter" and el.get("Value") == "Retry save"
+          for el in settings_button.iter()) and
+      any(el.tag == presentation + "Setter" and el.get("Value") == "Retry startup setup"
+          for el in settings_button.iter()),
+      "failed autosaves retain a themed retry control including startup setup")
+check(settings_status is not None and settings_hint is not None and
+      settings_status.get("Text") == "{Binding Text, ElementName=SaveStatusLabel}" and
+      settings_status.get("TextTrimming") == "CharacterEllipsis" and
+      "Settings saved, but Windows startup registration failed." in markup and
+      "Your changes could not be saved." in markup and
+      "Website passwords: save separately below" not in markup,
+      "error-only banner reports failures without suggesting auto-saved passwords")
+check('Text="General"' in markup and 'Text="Saving your changes"' in markup and
+      'Text="Language / Taal"' in markup and
+      named["LanguageCombo"].get("Width") == "220",
+      "general settings has clear language and autosave explanation")
+startup_shortcut = named.get("StartupShortcutLabel")
+startup_toggle = named.get("StartupCheck")
+check(startup_toggle is not None and
+      startup_toggle.get("Content") == "Start LaunchFlow hidden with Windows" and
+      startup_shortcut is not None and
+      startup_shortcut.get("Text", "").startswith("{Binding Text, ElementName=ShortcutBox, StringFormat=") and
+      "Current shortcut: {0}" in startup_shortcut.get("Text", "") and
+      startup_shortcut.get("TextWrapping") == "Wrap" and
+      'Ctrl+M: run all.' not in markup and
+      'enables Ctrl+M' not in markup,
+      "Startup help follows configured shortcut rather than a fixed Ctrl+M")
+
+startup_check = named.get("TaskSchedulerCheck")
+check(startup_check is not None and
+      any(el.tag == presentation + "TextBlock" and el.get("TextWrapping") == "Wrap"
+          for el in startup_check.iter()) and
+      'MaxWidth="640"' in markup and
+      '<ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>' not in
+      markup.split('x:Name="TaskSchedulerCheck"')[0][-900:],
+      "startup settings wrap lengthy checkbox labels and avoid fixed-width nested scrolling")
 selector = named.get("WorkspaceCombo")
 check(selector is not None and selector.get("IsEditable") == "False"
       and selector.get("DisplayMemberPath") == "Name"

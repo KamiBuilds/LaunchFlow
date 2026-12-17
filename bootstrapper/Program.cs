@@ -194,7 +194,7 @@ internal sealed class InstallerForm : Form
         _progress.Value = 0;
         _progress.Visible = true;
         _status.Text = "Downloading verified installer…";
-        _details.Text = "The SHA-256 digest will be checked before the setup file is allowed to run.";
+        _details.Text = "Setup must match the release digest and this downloader’s trusted signing certificate.";
         RefreshButtons();
         string? stagingDirectory = null;
         try
@@ -210,6 +210,14 @@ internal sealed class InstallerForm : Form
             }
             cts.Token.ThrowIfCancellationRequested();
             // Another installer may finish while this window is open or while the download awaits I/O.
+            if (RefuseDowngrade(release)) return;
+            // Keep the verified bytes read-locked through launch and child exit.
+            using var locked = File.Open(pendingPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            var digest = await System.Security.Cryptography.SHA256.HashDataAsync(locked, cts.Token);
+            if (!System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(digest, Convert.FromHexString(release.Sha256)))
+                throw new InvalidDataException("Setup changed after download.");
+            await Task.Run(() => PublisherTrust.Verify(pendingPath), cts.Token);
+            cts.Token.ThrowIfCancellationRequested();
             if (RefuseDowngrade(release)) return;
             _status.Text = "Verified — Windows Setup is running";
             _details.Text = "Finish or cancel Windows Setup to return here. LaunchFlow includes its runtime and app components; browser setup requires your choice in the app.";

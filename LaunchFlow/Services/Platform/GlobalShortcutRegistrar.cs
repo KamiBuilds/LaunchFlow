@@ -48,8 +48,12 @@ public sealed class GlobalShortcutRegistrar
         if (ActiveShortcut.Length > 0) UnregisterHotKey(hwnd, hotkeyId);
         if (!RegisterHotKey(hwnd, hotkeyId, modifiers, key))
         {
-            if (ActiveShortcut.Length > 0 && TryParse(ActiveShortcut, out var oldMods, out var oldKey))
+            var restored = ActiveShortcut.Length > 0 &&
+                TryParse(ActiveShortcut, out var oldMods, out var oldKey) &&
                 RegisterHotKey(hwnd, hotkeyId, oldMods, oldKey);
+            // Never continue displaying a shortcut as ACTIVE if Windows
+            // rejected both the requested shortcut and the original fallback.
+            if (!restored) ActiveShortcut = "";
             return false;
         }
         ActiveShortcut = shortcut;

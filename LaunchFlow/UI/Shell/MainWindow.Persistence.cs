@@ -77,7 +77,8 @@ public partial class MainWindow
             TaskSchedulerCheck.IsChecked == true,
             string.IsNullOrWhiteSpace(UpdateFeedBox.Text) ? null : UpdateFeedBox.Text.Trim(),
             delay, minutes, ShortcutBox.Text, KeePassDbBox.Text.Trim(),
-            KeePassKeyBox.Text.Trim(), _configuration.ShortcutTipShown || tip);
+            KeePassKeyBox.Text.Trim(), _configuration.ShortcutTipShown || tip,
+            CheckUpdatesOnStartupBox.IsChecked == true, ParallelOpenBox.IsChecked == true, PreservePageBox.IsChecked == true);
     }
 
     private void ApplyCurrentEditor()

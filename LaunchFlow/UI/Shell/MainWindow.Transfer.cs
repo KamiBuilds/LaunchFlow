@@ -129,6 +129,7 @@ public partial class MainWindow
             VaultDatabase.Current.ReplaceSnapshot(projected, imported.Credentials, capturedSession);
 
             _workspaceRevision++;
+            LastRunDetails.Text = "No completed run this session.";
             PublishKeePassCache(null);
             _configuration = projected;
             _loadingEditor = true;
@@ -152,6 +153,9 @@ public partial class MainWindow
                 ShortcutBox.Text = _configuration.GlobalShortcut;
                 KeePassDbBox.Text = _configuration.KeePassDatabasePath ?? "";
                 KeePassKeyBox.Text = _configuration.KeePassKeyFilePath ?? "";
+                CheckUpdatesOnStartupBox.IsChecked = _configuration.CheckUpdatesOnStartup;
+                ParallelOpenBox.IsChecked = _configuration.ParallelOpenOnly;
+                PreservePageBox.IsChecked = _configuration.PreserveDashboardPage;
                 UpdateFeedBox.Text = _configuration.UpdateFeedUrl ?? "";
                 RefreshKeePassStatus();
                 RefreshWorkflowList(_configuration.Workflows.FirstOrDefault());

@@ -1,3 +1,12 @@
+# v0.8.16 — Integrated workspace reliability candidate (unreleased)
+
+- Restore the November identifier, shortcut, unsaved credential and save-status changes alongside the December fixes. Keep the existing installer identity, workflow IDs and encrypted vault format.
+- Restore open-only dashboard routes, retain the authenticated replay route for repeat runs, and reject marketing, newsletter and OTP inputs in automatic identifier selection.
+- Add workspace controls, a session-only run summary, safe dashboard retry and opt-in batches of up to three independent dashboard navigations.
+- Restrict Windows KeePassXC discovery to Program Files, remove the 1,000-entry cutoff and report lookup failures without displaying CLI output.
+- Make startup update checks opt-in. Honor the DisableUpdateChecks machine policy. Require the universal installer and downloaded Setup to have trusted matching signing certificates.
+- Add integration-branch checks for browser behavior, process cleanup, UI accessibility and native vault acceptance. See docs/CANDIDATE-ACCEPTANCE.md for remaining Windows checks.
+
 # v0.8.15 — Preserve restored workspace selection and identity (unreleased)
 
 - Match restored workspace names consistently when they contain surrounding whitespace, so their displayed selection remains usable and saving updates the original workspace instead of creating a duplicate. Preserve workspace IDs, unknown settings and rollback after a rejected write; stored names change only on explicit save.
@@ -30,6 +39,62 @@
 - Keep the selected website list and editor discoverable to Windows UI Automation by realizing the main tab containers without displaying a header row.
 - Keep hidden main-tab headers out of keyboard focus and hit testing; preserve the existing content host, navigation, layout and selection.
 - Add a credential-free .NET 8 native regression that loads the current production application resources, template and derived container style, preserves inherited typography and child-specific colors, reads real UI Automation from a separate process, and checks website/settings/website navigation plus keyboard traversal. Native fixture verification does not replace installed-application acceptance.
+## Integrated November development series (parallel history)
+
+# v0.8.12 — Additional username/identifier acceptance
+
+- Expand real Playwright fixtures to verify a two-page member-ID login and refuse to write to a separate newsletter email field on the same page.
+- Update user-facing sign-in language to name username, email and account ID, while retaining the existing serialized login-recipe values for backward compatibility.
+
+# v0.8.12 — Better browser-style identifiers and shortcut/credential safety (development)
+
+- Extend automatic username identification to GitLab-style user[login], user ID, login ID, employee/member/account ID, autocomplete=username and uniquely owned generic login text boxes.
+- Preserve strict HTTPS, bound-document/form, password purpose, origin authorization and ambiguity safeguards. Do not fill newsletter, search, signup or verification forms merely because a matching field exists.
+- Preserve both former default username selectors for existing encrypted workflows.
+- Save a new shortcut to the encrypted vault before considering its persisted configuration changed; attempt to restore previous OS registration on failure, with an explicit warning instead of an unhandled save exception.
+- Warn before discarding typed, unsaved credentials when changing Settings categories or returning to Websites. Preserve deliberate clear-on-lock behavior.
+- Report unavailable startup shortcut registrations and restore accurate shortcut instructions after Esc.
+- Align credential labels with username, email and account ID and exercise real Chromium login fixtures.
+- This development branch is NOT a stable public release until exact-commit CI and owner tests pass.
+
+# v0.8.11 — Startup shortcut guidance follows actual configured hotkey
+
+- Remove the misleading fixed Ctrl+M label from Start hidden with Windows; starting hidden does not define which hotkey is enabled.
+- Bind the Startup help text to the existing active shortcut field so changing the shortcut in Settings → Shortcuts immediately updates the displayed instructions.
+- Keep the guided Startup step and generated written guide consistent with the new checkbox label, including a contract test guarding against hardcoded hotkeys.
+- The default Ctrl+M shortcut and real registration behavior remain unchanged.
+
+# v0.8.11 — Remove redundant Settings autosave bar (owner-test candidate)
+
+- Hide the entire Settings save/status strip when the app is saving normally, including after successful automatic saves; reclaim its vertical space in the auto-sized layout.
+- Show the strip only for actionable `Save failed` or `Saved · Startup setup failed` statuses. A user can retry either error directly without searching for the website toolbar.
+- Never show a transient "Unsaved changes" strip during the normal 200 ms debounce, and never imply unsaved website credentials were saved.
+- Preserve the dark button style, explicit credential saving, underlying encrypted auto-save, and original save/recovery flows.
+- Bump application and Inno Setup to v0.8.11 to make the subsequent installer update clearly distinguishable from v0.8.10.
+- Extend UI source-contract tests to require error-only visibility and retry actions.
+
+# v0.8.10 — Save-status visibility, update version and native release gates (owner-test candidate)
+
+- New version number across WPF assembly, Inno Setup, AppInfo, README and safe ZIP generation; upgrade from v0.8.9 is no longer presented as a same-version repair.
+- In Settings → Passwords, keep genuine application save errors, pending edits and startup-registration warnings visible while suppressing only the misleading green "All changes saved" status. Offer "Retry settings save" or "Save pending settings" as appropriate, separate from the credential-specific Save action.
+- Run exact-SHA native Windows vault acceptance, full Windows installer/regression workflow, and a streamlined owner-test EXE builder for this branch. No production release is implied by an owner-test artifact.
+- Extend structural UI regression checks for failure visibility, context-aware retry controls and new version metadata. No vault encryption, KDF, saved credential or browser-runtime behavior changed.
+
+# v0.8.9 — Settings alignment and compact-window polish
+
+- Preserve the intended alignment hierarchy: headings and form descriptions left aligned, workflow actions centered, and window controls right aligned.
+- Make the Settings save bar contextual. Passwords now indicate that credentials need their own explicit save, with general Save now and the unrelated save status hidden; on other pages the action changes to Retry save after an unsuccessful save.
+- Truncate only the live save status when space is limited, with its full text available as a tooltip.
+- Make the Startup panel flexible up to 640px and wrap its lengthy Task Scheduler label, removing an unnecessary nested scroll viewer.
+- Extend structural checks for tab-specific saving, retry visibility and compact-width wrapping.
+
+# v0.8.9 — Contextual Settings UI cleanup (unreleased)
+
+- Hide website-only Add, Run/Stop and editor toolbar while Settings is selected; the custom title bar shrinks to one row instead of leaving dead vertical space.
+- Keep Getting started and About in the normal title bar on both pages, including draggable-chrome hit-test overrides.
+- Preserve application save status and immediate Save now/retry in an independent compact Settings strip on every settings category. Saved credentials still require their explicit Save credentials operation.
+- Group the General page into concise language and saving cards, remove duplicate headings and respect text wrapping and keyboard access.
+- Extend XAML structural tests to verify contextual actions, stable title-bar help, and visible settings save feedback.
 
 # v0.8.9 — Non-mutating inspection repair candidate (unreleased)
 

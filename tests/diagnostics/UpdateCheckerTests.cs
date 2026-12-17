@@ -34,7 +34,7 @@ internal static class UpdateCheckerTests
         var feed = $"http://127.0.0.1:{port}/releases/latest";
         var opened = new List<string>();
 
-        async Task ServeOnce(string htmlUrl)
+        async Task ServeOnce(string htmlUrl, string tag = "v9.9.9")
         {
             var clientTask = listener.AcceptTcpClientAsync();
             var checkTask = UpdateChecker.CheckAsync(feed);
@@ -42,12 +42,18 @@ internal static class UpdateCheckerTests
             await using var stream = client.GetStream();
             var buffer = new byte[4096];
             _ = await stream.ReadAsync(buffer);
-            var body = $$"""{"tag_name":"v9.9.9","html_url":{{System.Text.Json.JsonSerializer.Serialize(htmlUrl)}}}""";
+            var body = $$"""{"tag_name":"{{tag}}","html_url":{{System.Text.Json.JsonSerializer.Serialize(htmlUrl)}}}""";
             var response = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " +
                 Encoding.UTF8.GetByteCount(body) + "\r\nConnection: close\r\n\r\n" + body;
             var bytes = Encoding.UTF8.GetBytes(response);
             await stream.WriteAsync(bytes);
             var info = await checkTask;
+            if (tag != "v9.9.9")
+            {
+                Check(!info.UpdateAvailable && info.Message.Contains("unsupported", StringComparison.OrdinalIgnoreCase),
+                    "malformed or prerelease tags never claim the installed version is current");
+                return;
+            }
             Check(info.UpdateAvailable, "newer tag is detected from loopback feed");
             if (info.ReleaseUrl is not null)
             {
@@ -65,6 +71,8 @@ internal static class UpdateCheckerTests
             Check(opened.Last() == "https://github.com/KamiBuilds/LaunchFlow/releases/tag/v9.9.9",
                 "GitHub-shaped HTTPS release URL is forwarded");
             opened.Clear();
+            await ServeOnce("https://example.test/", "v9.9.9-beta.1");
+            await ServeOnce("https://example.test/", "v9..9");
             await ServeOnce("file:///C:/Windows/notepad.exe");
             Check(opened.Last() == "", "file URI from feed never becomes a shell target");
             opened.Clear();

@@ -6,7 +6,7 @@ var failures = 0;
 var passed = 0;
 Run("absent key is unmanaged", () => Check(!EnterprisePolicy.FromProvider(() => null).DisableAutomation));
 Run("read error fails closed", () => Denied(EnterprisePolicy.FromProvider(() => throw new IOException("fixture-only"))));
-foreach (var name in new[] { "DisableAutomation", "DisableCredentialFill", "DisableCredentialStorage", "DisableExport", "DisableTeach", "RequireHttpsForCredentials" })
+foreach (var name in new[] { "DisableAutomation", "DisableCredentialFill", "DisableCredentialStorage", "DisableExport", "DisableTeach", "DisableUpdateChecks", "RequireHttpsForCredentials" })
 {
     Run(name + " DWORD enabled", () =>
     {

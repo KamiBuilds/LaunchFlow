@@ -6,7 +6,7 @@ namespace LaunchFlow.Services;
 
 /// <summary>
 /// Optional check against a GitHub Releases "latest" JSON endpoint.
-/// Configure <see cref="Models.Configuration.UpdateFeedUrl"/>; empty disables checks.
+/// Configure <see cref="Models.Configuration.UpdateFeedUrl"/>; empty uses the default release feed.
 /// </summary>
 public static class UpdateChecker
 {
@@ -53,6 +53,9 @@ public static class UpdateChecker
 
         try
         {
+            if (!TryValidateReleasePageUrl(feedUrl, out _) &&
+                !(Uri.TryCreate(feedUrl, UriKind.Absolute, out var local) && local.Scheme == "http" && local.IsLoopback))
+                return new UpdateInfo(false, currentText, null, "The update feed requires an HTTPS URL.");
             using var req = new HttpRequestMessage(HttpMethod.Get, feedUrl.Trim());
             req.Headers.UserAgent.ParseAdd("LaunchFlow-UpdateCheck/" + currentText);
             req.Headers.Accept.ParseAdd("application/vnd.github+json");
@@ -69,11 +72,13 @@ public static class UpdateChecker
             var tag = root.TryGetProperty("tag_name", out var tagEl) ? tagEl.GetString() ?? "" : "";
             var htmlUrl = root.TryGetProperty("html_url", out var urlEl) ? urlEl.GetString() : null;
             var releaseUrl = TryValidateReleasePageUrl(htmlUrl, out var safe) ? safe!.AbsoluteUri : null;
-            var latest = tag.TrimStart('v', 'V');
+            var latest = tag.StartsWith("v", StringComparison.OrdinalIgnoreCase) ? tag[1..] : tag;
             if (string.IsNullOrWhiteSpace(latest))
                 return new UpdateInfo(false, currentText, releaseUrl, "No release tag found.");
 
-            var newer = IsNewer(latest, currentText);
+            if (!TryStableVersion(latest, out var candidate) || !TryStableVersion(currentText, out var installed))
+                return new UpdateInfo(false, currentText, null, "The release tag is unsupported. Check the stable release page.");
+            var newer = candidate > installed;
             var message = newer
                 ? $"LaunchFlow {latest} is available (you have {currentText})."
                 : $"You're on the latest version ({currentText}).";
@@ -88,17 +93,10 @@ public static class UpdateChecker
         }
     }
 
-    private static bool IsNewer(string latest, string current)
+    private static bool TryStableVersion(string text, out Version? version)
     {
-        if (!Version.TryParse(Normalize(latest), out var l)) return false;
-        if (!Version.TryParse(Normalize(current), out var c)) return false;
-        return l > c;
-    }
-
-    private static string Normalize(string v)
-    {
-        var parts = v.Split('.', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        while (parts.Length < 3) parts = parts.Append("0").ToArray();
-        return string.Join('.', parts.Take(3));
+        version = null;
+        return System.Text.RegularExpressions.Regex.IsMatch(text, @"\A[0-9]+\.[0-9]+\.[0-9]+\z")
+            && Version.TryParse(text, out version);
     }
 }

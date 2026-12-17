@@ -35,6 +35,9 @@ public static class ImportConfigurationProjection
             GlobalShortcut = activeShortcut,
             WindowsHelloUnlockEnabled = current.WindowsHelloUnlockEnabled,
             UpdateFeedUrl = current.UpdateFeedUrl,
+            CheckUpdatesOnStartup = current.CheckUpdatesOnStartup,
+            ParallelOpenOnly = current.ParallelOpenOnly,
+            PreserveDashboardPage = current.PreserveDashboardPage,
             // Other portable preferences are imported and displayed verbatim.
             RunOnUnlock = imported.RunOnUnlock,
             RunOnAppStart = imported.RunOnAppStart,

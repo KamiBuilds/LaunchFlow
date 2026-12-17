@@ -5,6 +5,8 @@ using LaunchFlow.Services;
 using Microsoft.Playwright;
 
 using var playwright = await Playwright.CreateAsync();
+if (args.Contains("--engine-only")) { await EngineBehaviorTests.RunAsync(playwright, args); return; }
+if (args.Contains("--workspace-only")) { await StagedLoginTests.WorkspaceRegressionAsync(playwright); return; }
 if (args.Contains("--review-080-only")) { await Review080RegressionTests.RunAsync(playwright); return; }
 if (!args.Contains("--auto-login-only") && !args.Contains("--staged-login-only") &&
     !args.Contains("--monitor-only") && !args.Contains("--document-bound-only") &&

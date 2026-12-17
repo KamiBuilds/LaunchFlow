@@ -27,6 +27,9 @@ public sealed class Configuration
     public bool SealBrowserProfilesOnLock { get; set; } = true;
     public bool PreferTaskSchedulerAutostart { get; set; }
     public bool WindowsHelloUnlockEnabled { get; set; }
+    public bool CheckUpdatesOnStartup { get; set; }
+    public bool PreserveDashboardPage { get; set; }
+    public bool ParallelOpenOnly { get; set; }
     public string? UpdateFeedUrl { get; set; }
     public string? KeePassDatabasePath { get; set; }
     public string? KeePassKeyFilePath { get; set; }

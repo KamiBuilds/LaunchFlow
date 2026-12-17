@@ -30,9 +30,9 @@ After unlocking, click Getting started. This modeless guide does not click, save
    - **Where:** Add a website - LaunchFlow → 2. Where should it open?. Look for **Browser**.
    - **You should see:** Browser shows the browser you chose.
    - **Can't find it?** Default browser only opens the page — it cannot sign in for you. If the list is empty, open Settings → Check browsers on this PC.
-6. **Choose a screen** (BASIC-06): Choose your desired display in Screen (monitor).
-   - **Where:** Add a website - LaunchFlow → 2. Where should it open?. Look for **Screen (monitor)**.
-   - **You should see:** Screen (monitor) shows your selected display.
+6. **Choose a screen** (BASIC-06): Choose your desired display in Screen (Chromium browsers only).
+   - **Where:** Add a website - LaunchFlow → 2. Where should it open?. Look for **Screen (Chromium browsers only)**.
+   - **You should see:** Screen (Chromium browsers only) shows your selected display.
    - **Can't find it?** A single-monitor PC does not need Screen 2. Monitor numbers vary by device; you can change the choice later.
 7. **Keep login optional** (BASIC-07): Leave Sign in automatically using email and password unchecked.
    - **Where:** Add a website - LaunchFlow → 3. Sign in (optional). Look for **Sign in automatically using email and password**.
@@ -106,8 +106,8 @@ After PASS-04, Saved password continues with PASS-05–08. No login required and
    - **Where:** LaunchFlow → Settings → Passwords. Look for **How should LaunchFlow sign in?**.
    - **You should see:** One mode is selected: saved password, no login or browser SSO. The guide will follow that choice.
    - **Can't find it?** Saved password has separate credential-entry steps. No login and SSO only need settings saved; SSO/MFA may require manual attention. Never authorize untrusted login origins.
-5. **Enter an account name** (PASS-05): If updating it, enter a username in New username or email (leave blank to keep current).
-   - **Where:** LaunchFlow → Settings → Passwords. Look for **New username or email (leave blank to keep current)**.
+5. **Enter an account name** (PASS-05): If updating it, enter a username, email or account ID in New username, email or account ID (blank keeps current).
+   - **Where:** LaunchFlow → Settings → Passwords. Look for **New username, email or account ID (blank keeps current)**.
    - **You should see:** Only the newly entered value is visible; a previously saved value is not prefilled.
    - **Can't find it?** Blank means keep the existing username. Never record or copy real credentials into this guide.
 6. **Enter a website password** (PASS-06): If updating it, enter the website password in New password (leave blank to keep current).
@@ -164,8 +164,8 @@ After PASS-04, Saved password continues with PASS-05–08. No login required and
    - **Where:** LaunchFlow → Settings · category list. Look for **Startup**.
    - **You should see:** Background and trigger options are visible.
    - **Can't find it?** These settings can be restricted by company policy. Do not enable them on a managed PC without approval.
-3. **Review Windows startup** (STARTUP-03): Review Start hidden with Windows (enables Ctrl+M).
-   - **Where:** LaunchFlow → Settings → Startup. Look for **Start hidden with Windows (enables Ctrl+M)**.
+3. **Review Windows startup** (STARTUP-03): Review Start LaunchFlow hidden with Windows.
+   - **Where:** LaunchFlow → Settings → Startup. Look for **Start LaunchFlow hidden with Windows**.
    - **You should see:** The checkbox reflects the current preference.
    - **Can't find it?** Turning this on requests startup registration; a checked setting alone does not prove Windows allowed it.
 4. **Review unlock automation** (STARTUP-04): Review Run enabled websites after Windows unlock.

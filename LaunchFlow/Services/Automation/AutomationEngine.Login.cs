@@ -48,7 +48,21 @@ public sealed partial class AutomationEngine
                             string.Equals(cur.Scheme, start.Scheme, StringComparison.OrdinalIgnoreCase) &&
                             string.Equals(cur.Authority, start.Authority, StringComparison.OrdinalIgnoreCase);
 
-        if (!alreadyOnSite)
+        // Preserve an in-progress sign-in, but never start an ordinary dashboard
+        // or a recorded sequence on an unrelated same-origin route.
+        var needsLogin = workflow.AutoLogin && !string.Equals(workflow.LoginMode, "None", StringComparison.OrdinalIgnoreCase);
+        var preserve = configuration?.PreserveDashboardPage == true && string.IsNullOrWhiteSpace(workflow.DestinationUrl);
+        var restoreRoute = (!needsLogin && !preserve) || workflow.Steps.Count != 0;
+        var atStart = alreadyOnSite && string.Equals(new Uri(currentUrl).AbsoluteUri,
+            new Uri(workflow.StartUrl).AbsoluteUri, StringComparison.Ordinal);
+        var acknowledged = alreadyOnSite && needsLogin && restoreRoute && !atStart &&
+            await ManuallyConfirmedAsync(workflow, page, ct).ConfigureAwait(false);
+        // This is a navigation hint only. The login checks below always run.
+        bool previousRoute;
+        lock (_gate)
+            previousRoute = needsLogin && _sessions.TryGetValue(workflow.Id, out var saved) &&
+                ReferenceEquals(saved.Page, page) && saved.ReplayRoute == (workflow.StartUrl, currentUrl);
+        if (!alreadyOnSite || (restoreRoute && !atStart && !acknowledged && !previousRoute))
         {
             Progress(workflow, "Opening the website…");
             RequireAutomationUrl(workflow.StartUrl);
@@ -71,7 +85,7 @@ public sealed partial class AutomationEngine
             !string.Equals(workflow.LoginMode, "None", StringComparison.OrdinalIgnoreCase))
         {
             var manualConfirmation = await ManuallyConfirmedAsync(workflow, page, ct).ConfigureAwait(false);
-            string? autoFailure = null;
+            string? autoFailure = null, credentialIssue = null;
             var loginCompleted = manualConfirmation;
             if (!loginCompleted &&
                 string.Equals(workflow.LoginMode, "SSO", StringComparison.OrdinalIgnoreCase))
@@ -82,7 +96,7 @@ public sealed partial class AutomationEngine
             }
             else if (!loginCompleted)
             {
-                var auto = await TryAutoLoginAsync(workflow, page, ct, configuration, keepassMasterPassword)
+                var auto = await TryAutoLoginAsync(workflow, page, ct, configuration, keepassMasterPassword, message => credentialIssue = message)
                     .ConfigureAwait(false);
                 loginCompleted = auto.Succeeded;
                 autoFailure = auto.Attempt.FailureCode;
@@ -102,7 +116,7 @@ public sealed partial class AutomationEngine
                 var reason = RunIssueNotice.PreserveLoginFailure(autoFailure)
                     ? LoginRecipe.FailureMessage(autoFailure)
                     : status.NeedsAttention ? status.Reason : LoginRecipe.FailureMessage(autoFailure);
-                return new LoginAttention(workflow.Id, workflow.Name, reason);
+                return new LoginAttention(workflow.Id, workflow.Name, credentialIssue ?? reason);
             }
             var health = manualConfirmation
                 ? new LoginHealth.Report(false, "User explicitly confirmed sign-in for the current page.")
@@ -133,6 +147,13 @@ public sealed partial class AutomationEngine
                     return new LoginAttention(workflow.Id, workflow.Name, verified.Reason);
                 }
             }
+        }
+
+        if (needsLogin && workflow.Steps.Count != 0)
+        {
+            lock (_gate)
+                if (_sessions.TryGetValue(workflow.Id, out var session) && ReferenceEquals(session.Page, page))
+                    session.ReplayRoute = (workflow.StartUrl, page.Url);
         }
 
         foreach (var step in workflow.Steps)
@@ -182,15 +203,17 @@ public sealed partial class AutomationEngine
 
     private async Task<LoginFlowResult> TryAutoLoginAsync(
         WebsiteWorkflow workflow, IPage page, CancellationToken ct,
-        Configuration? configuration, string? keepassMasterPassword)
+        Configuration? configuration, string? keepassMasterPassword, Action<string> reportIssue)
     {
         return await LoginFlowCoordinator.RunAsync(
             () => CheckExistingAuthenticatedSessionAsync(workflow, page, ct),
             () => PrepareLoginEntryAsync(workflow, page, ct),
             () =>
             {
-                var credential = _vault.Read(workflow, configuration, keepassMasterPassword);
-                if (credential is null)
+                string? issue = null;
+                var credential = _vault.Read(workflow, configuration, keepassMasterPassword, message => issue = message);
+                if (issue is not null) reportIssue(issue);
+                else if (credential is null)
                     Log($"No saved credential for '{workflow.Name}'. Leaving the page open so you can sign in manually.");
                 return credential;
             },

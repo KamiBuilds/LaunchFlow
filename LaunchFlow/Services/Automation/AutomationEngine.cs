@@ -154,10 +154,40 @@ public sealed partial class AutomationEngine : IAsyncDisposable
         var result = new RunResult();
         try
         {
-            foreach (var workflow in workflows)
+            var pending = workflows.Where(w => includeDisabled || w.Enabled).ToArray();
+            for (int i = 0; i < pending.Length;)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (!includeDisabled && !workflow.Enabled) continue;
+                var batch = new List<WebsiteWorkflow>(3);
+                while (configuration?.ParallelOpenOnly == true && i < pending.Length && batch.Count < 3)
+                {
+                    var next = pending[i];
+                    if (next.AutoLogin || next.Steps.Count != 0 || !string.IsNullOrWhiteSpace(next.DestinationUrl)
+                        || IsDefaultBrowserOpenOnly(next.Browser) || batch.Any(w => w.Id == next.Id)) break;
+                    // Snapshot only launch fields. A concurrent editor change must never
+                    // turn a parallel navigation into a credential or action dispatch.
+                    batch.Add(new WebsiteWorkflow { Id = next.Id, Name = next.Name, Browser = next.Browser,
+                        StartUrl = next.StartUrl, MonitorDeviceName = next.MonitorDeviceName,
+                        MonitorIndex = next.MonitorIndex, AutoLogin = false, LoginMode = "None" });
+                    i++;
+                }
+                if (batch.Count == 0) batch.Add(pending[i++]);
+                var completed = await Task.WhenAll(batch.Select(RunSiteAsync)).ConfigureAwait(false);
+                foreach (var site in completed)
+                {
+                    result.FinishedCount += site.FinishedCount;
+                    result.FailedCount += site.FailedCount;
+                    result.LoginRecipesUpdated.AddRange(site.LoginRecipesUpdated);
+                    result.LoginNeedsAttention.AddRange(site.LoginNeedsAttention);
+                    result.StepsNeedAttention.AddRange(site.StepsNeedAttention);
+                    result.Failures.AddRange(site.Failures);
+                }
+            }
+
+            async Task<RunResult> RunSiteAsync(WebsiteWorkflow workflow)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var site = new RunResult();
                 Status(workflow, WorkflowRunState.Running);
                 try
                 {
@@ -167,14 +197,14 @@ public sealed partial class AutomationEngine : IAsyncDisposable
                     cancellationToken.ThrowIfCancellationRequested();
                     if (attention is not null)
                     {
-                        result.LoginNeedsAttention.Add(attention);
+                        site.LoginNeedsAttention.Add(attention);
                         Status(workflow, WorkflowRunState.WaitingForSignIn);
                     }
                     else
                     {
                         if (!string.Equals(recipeBefore, workflow.LoginRecipe, StringComparison.Ordinal))
-                            result.LoginRecipesUpdated.Add(workflow.Id);
-                        result.FinishedCount++;
+                            site.LoginRecipesUpdated.Add(workflow.Id);
+                        site.FinishedCount++;
                         Status(workflow, WorkflowRunState.Completed);
                     }
                 }
@@ -185,9 +215,9 @@ public sealed partial class AutomationEngine : IAsyncDisposable
                 }
                 catch (WorkflowStepException ex)
                 {
-                    result.FailedCount++;
-                    result.StepsNeedAttention.Add(new StepAttention(workflow.Id, workflow.Name, ex.StepType));
-                    result.Failures.Add(new WorkflowFailure(workflow.Id, workflow.Name,
+                    site.FailedCount++;
+                    site.StepsNeedAttention.Add(new StepAttention(workflow.Id, workflow.Name, ex.StepType));
+                    site.Failures.Add(new WorkflowFailure(workflow.Id, workflow.Name,
                         $"Step needs repair: {ex.StepType}."));
                     Status(workflow, WorkflowRunState.Failed);
                     Log($"Workflow '{workflow.Name}' needs a step repaired: {ex.StepType}.");
@@ -195,11 +225,12 @@ public sealed partial class AutomationEngine : IAsyncDisposable
                 catch (Exception ex)
                 {
                     var reason = PublicWorkflowFailureReason(ex);
-                    result.FailedCount++;
-                    result.Failures.Add(new WorkflowFailure(workflow.Id, workflow.Name, reason));
+                    site.FailedCount++;
+                    site.Failures.Add(new WorkflowFailure(workflow.Id, workflow.Name, reason));
                     Status(workflow, WorkflowRunState.Failed);
                     Log($"Workflow '{workflow.Name}' failed: {reason}");
                 }
+                return site;
             }
         }
         finally
@@ -388,5 +419,6 @@ public sealed partial class AutomationEngine : IAsyncDisposable
     private sealed record TrackedSession(IBrowserContext Context, IPage Page)
     {
         public string? Browser { get; init; }
+        public (string Start, string Page)? ReplayRoute { get; set; }
     }
 }
