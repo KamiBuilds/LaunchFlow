@@ -1,145 +1,58 @@
-# LaunchFlow
+<p align="center">
+  <img src="LaunchFlow/Assets/LaunchFlow.png" width="92" height="92" alt="">
+</p>
 
-**Open your websites. Sign in when needed. Replay the clicks you taught it.**
+<h1 align="center">LaunchFlow</h1>
 
-LaunchFlow is a small Windows app for people who open the same sites every day (work dashboards, shops, tools). It keeps your website passwords in an encrypted vault on *your* PC, opens each site on the screen you choose, and can replay safe clicks you recorded earlier.
+<p align="center"><strong>Open your daily workspace in one click.</strong></p>
 
-> Current build: **v0.8.3** (test build — not a signed public release yet).
+<p align="center">
+  <a href="#windows">Windows</a> &nbsp; · &nbsp;
+  <a href="#linux">Linux</a> &nbsp; · &nbsp;
+  <a href="#macos">macOS</a>
+</p>
 
----
+LaunchFlow opens your websites together, places browser windows on your chosen screens and signs in with credentials from an encrypted local vault. Use **Teach** to record clicks you repeat every day, like opening a dashboard after signing in.
 
-## Sharing LaunchFlow with another person — NO shared master password
+## Choose your download
 
-Do **not** ZIP your entire Windows user profile or `%LOCALAPPDATA%\\LaunchFlow`.
-That directory contains your personal encrypted vault (`launchflow.db`), which
-is tied to *your* chosen master password and never belongs in an installer or
-source ZIP. Anyone receiving a clean install must create their **own** master
-password and their **own empty vault** on first launch.
+Sign in to GitHub and follow the link for your computer. Open the newest successful **preview build**, scroll to **Artifacts** and unzip the matching download.
 
-- To share the app with a normal user, send the versioned
-  `LaunchFlow-Setup-v0.8.3-x64.exe` built by `BUILD-INSTALLER.ps1`.
-- To share all *source files*, run
-  `./MAKE-SAFE-ZIP.ps1 -Kind Source` rather than manually compressing your
-  working folder. This takes Git-tracked files only and refuses vault data.
-- To share the self-contained executable folder as a ZIP, run
-  `./MAKE-SAFE-ZIP.ps1 -Kind Portable` after `BUILD-INSTALLER.ps1`.
-  This validates the published files before archiving them.
+| System | Processor | Download |
+| --- | --- | --- |
+| **Windows 10 / 11** | Intel or AMD | [Windows x64][win] |
+| **Linux** | Intel or AMD | [linux-x64][desktop] |
+| **Linux** | 64-bit ARM | [linux-arm64][desktop] |
+| **macOS** | Apple silicon | [osx-arm64][desktop] |
+| **macOS** | Intel | [osx-x64][desktop] |
 
-**Important:** Your existing vault is never automatically copied or reset.
-The setup does not contain a master password. If a recipient sees your old
-vault, the files they received were not a clean distribution; stop sharing
-that archive until its contents have been inspected.
+[win]: https://github.com/KamiBuilds/LaunchFlow/actions/workflows/windows.yml?query=status%3Asuccess
+[desktop]: https://github.com/KamiBuilds/LaunchFlow/actions/workflows/desktop.yml?query=status%3Asuccess
 
-## What you get as a normal user
+> [!NOTE]
+> The .NET runtime is included. Install KeePassXC only if you want to use an existing KeePassXC database. Preview builds are unsigned and may be blocked by your device’s security settings.
 
-You only need the **installer EXE** (or the installed app shortcut).
+### Windows
 
-You do **not** need:
+Choose the artifact ending in `-Windows`. Run the file starting with **`LaunchFlow-Setup-v`** and follow the setup wizard. The universal installer is for stable releases.
 
-- PowerShell (`.ps1`) scripts  
-- Git, GitHub, Python, or the .NET SDK  
-- Any of the folders in this source zip (`tests`, `tools`, `scripts`, …)
+### Linux
 
-Those files are for people who **build** LaunchFlow. End users install once and use the app like any other Windows program.
+Run `uname -m` if you’re unsure which package to choose. **`x86_64`** means x64 and **`aarch64`** means ARM64.
 
----
+Extract the **`.tar.gz`** archive. In the extracted **LaunchFlow** folder, launch the app from a terminal.
 
-## Install (end user)
-
-1. Run the LaunchFlow installer (`.exe`) from a trusted source.
-2. Finish setup. Windows may ask permission to install.
-3. Open **LaunchFlow** from the Start menu.
-4. Create a **master password** (first run) or unlock your existing vault.
-
-Your master password unlocks the vault. It is **not** your website password and **not** your Windows password. If you forget it, the vault cannot be recovered.
-
----
-
-## First 5 minutes
-
-1. Click **Add website**.
-2. Type the site address (example: `app.thousandeyes.com` or `github.com`).
-3. Choose browser and screen.
-4. Pick how sign-in should work:
-   - **No login required** — just open the page  
-   - **Saved password (Auto)** — LaunchFlow fills the login you save under **Settings → Passwords**  
-   - **Browser SSO** — you finish sign-in yourself (Google / Microsoft / company SSO)
-5. Click **Test this site**. Watch the browser. Finish MFA yourself if asked.
-6. Optional: **Record clicks** for buttons you always press after login (not passwords).
-7. Use **Run all** when you want every enabled site opened together.
-
-Open **Getting started** anytime for short, one-step tips.
-
----
-
-## Simple examples
-
-| You want… | Do this |
-|-----------|---------|
-| Just open a site every morning | Add website → **No login required** → Test → enable it → Run all |
-| ThousandEyes / email-then-password | Add site → **Saved password (Auto)** → save email + password under Passwords → Test |
-| GitHub-style (user + password together) | Same as above; Auto detects one-page login |
-| Company Google / Microsoft login | Prefer **Browser SSO**, or approve the login page when asked |
-| Click “Reports” after login | Test login once, then **Record clicks** on that button |
-
----
-
-## Passwords & vault (plain language)
-
-- Passwords are stored **encrypted on this computer**, not in the cloud.
-- A **new user** starts with an **empty vault** — no sample websites, no test accounts.
-- LaunchFlow never needs your real vault during automated tests; tests use fake data.
-- Lock the vault when you leave the desk (or let the idle lock do it).
-
----
-
-## Recorder — what it does and does not do
-
-**Does:** remember safe clicks and simple keys (Enter, Tab, arrows) on the tab LaunchFlow opened.  
-**Does:** when you move to another website in that same tab (for example Google → a shop), it can save a **Navigate** step to that new address (without query secrets), then keep recording clicks there.
-
-**Does not:** type passwords, emails, or MFA codes into the recording.  
-**Does not:** magically understand “pick Samsung 512 GB” as meaning — it records the **click targets** you hit, in order. If the shop redesigns its buttons, re-record those steps.
-
-So: Coolblue phone → brand → storage can work **if those are normal clicks** on stable buttons. It can break when the site changes layout, uses heavy pop-ups, or needs typing into search boxes.
-
----
-
-## Email-then-password on another website (ThousandEyes / Cisco / Okta / …)
-
-Many work sites ask for your **email first**, then send you to another host for the **password** (for example Cisco Webex Identity Broker, Okta, or Microsoft).
-
-1. Use **Saved password (Auto)** and save email + password under **Settings → Passwords**.
-2. On first run, LaunchFlow may ask: “Allow password on this other website?” — only click **Yes** if you recognize your company’s real sign-in page.
-3. That choice is saved as **Trusted password page** (advanced website settings) so the next run does not ask again.
-
-This is **not** hardcoded to ThousandEyes. Any site with the same pattern works the same way.  
-If the second step is pure browser SSO with no password field you control, pick **Browser SSO** instead.
-
-**Browsers:** LaunchFlow **finds** Edge and Chrome on this PC and Auto uses those installs. **Firefox Auto** uses the Playwright Firefox build shipped in Setup (mozilla.org Firefox is detected but cannot be driven). Open **Browser readiness → Scan again** to refresh detection.
-
-**ThousandEyes notes (from Cisco docs):** enter email → optional region (Default/US1/US2/EU) → Log In. Local password may stay on `app.thousandeyes.com/v2/login/password`, or Cisco Account / org SSO may send you to `idbroker*.webex.com` / another IdP — approve that host once when LaunchFlow asks. Allow cookies for `thousandeyes.com`, `webex.com`, and `cisco.com`.
-
----
-
-## For builders (developers only)
-
-The Windows builder does **not** need a separately installed Firefox, Edge, or Chrome. It downloads the isolated Playwright Firefox automation runtime, then uses short temporary paths during Inno Setup compilation. A network connection is needed to download the Playwright runtime when building; normal users do not need to run this builder.
-
-Source preview, not what customers install:
-
-```text
-BUILD-INSTALLER.ps1          → Windows installer (needs .NET 8 SDK + Inno Setup)
-tests/                       → automated checks
-tools/, scripts/             → signing and packaging helpers
+```bash
+./LaunchFlow
 ```
 
-See `docs/NATIVE-WINDOWS-ACCEPTANCE.md` before calling anything a release.
+Keep the folder together. Use a graphical session with X11 or XWayland. Firefox and Chromium are included. Choose Firefox if Chromium’s sandbox is unavailable.
 
----
+### macOS
 
-## Privacy & honesty
+Check **Apple menu → About This Mac** for your chip. Open the **`.dmg`**, drag **LaunchFlow** into **Applications** and open it there. Firefox and Chromium are included.
 
-- Local vault, local browsers.
-- No “fully secure / production-ready” claim without a native Windows acceptance pass and signing.
-- MFA, captchas, and bank-style confirmations stay **manual**.
+For Firefox window placement, use **LaunchFlow → Settings → Request Firefox placement access**, then review the request under **System Settings → Privacy & Security → Accessibility**.
+
+<!-- Keep this installation guide on every branch. Preserve the branch-specific build marker below. -->
+<!-- Current build: **v0.8.3** -->
