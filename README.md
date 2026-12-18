@@ -1,35 +1,58 @@
-# LaunchFlow
+<p align="center">
+  <img src="LaunchFlow/Assets/LaunchFlow.png" width="92" height="92" alt="">
+</p>
 
-LaunchFlow is a Windows desktop application for automated website workflows, secure local credential storage, and multi-monitor browser sessions.
+<h1 align="center">LaunchFlow</h1>
 
-## Install LaunchFlow
+<p align="center"><strong>Open your daily workspace in one click.</strong></p>
 
-**Windows 10 or 11 · x64**
+<p align="center">
+  <a href="#windows">Windows</a> &nbsp; · &nbsp;
+  <a href="#linux">Linux</a> &nbsp; · &nbsp;
+  <a href="#macos">macOS</a>
+</p>
 
-### [Download the LaunchFlow Universal Installer](https://github.com/KamiBuilds/LaunchFlow/releases/latest/download/LaunchFlow-Universal-Installer.exe)
+LaunchFlow opens your websites together, places browser windows on your chosen screens and signs in with credentials from an encrypted local vault. Use **Teach** to record clicks you repeat every day, like opening a dashboard after signing in.
 
-1. Download and run `LaunchFlow-Universal-Installer.exe`.
-2. Click **Download and install**. The installer fetches the latest stable LaunchFlow version from the official GitHub release, checks the published SHA-256 digest, and launches Windows Setup.
-3. Complete setup and open LaunchFlow. Create your master password, choose startup behavior, and add your website workflows.
+## Choose your download
 
-**No source archives, Git, Visual Studio, or developer SDKs are needed.** The first installation requires internet access. Windows may display an unknown-publisher warning until the release is digitally signed.
+Sign in to GitHub and follow the link for your computer. Open the newest successful **preview build**, scroll to **Artifacts** and unzip the matching download.
 
-The versioned `LaunchFlow-Setup-vX.Y.Z-x64.exe` release asset is the payload the universal installer downloads automatically; normal users should download only the universal installer.
+| System | Processor | Download |
+| --- | --- | --- |
+| **Windows 10 / 11** | Intel or AMD | [Windows x64][win] |
+| **Linux** | Intel or AMD | [linux-x64][desktop] |
+| **Linux** | 64-bit ARM | [linux-arm64][desktop] |
+| **macOS** | Apple silicon | [osx-arm64][desktop] |
+| **macOS** | Intel | [osx-x64][desktop] |
 
-This download becomes available once the first stable release is published. Draft releases are reserved for testing.
+[win]: https://github.com/KamiBuilds/LaunchFlow/actions/workflows/windows.yml?query=status%3Asuccess
+[desktop]: https://github.com/KamiBuilds/LaunchFlow/actions/workflows/desktop.yml?query=status%3Asuccess
 
-## Updates
+> [!NOTE]
+> The .NET runtime is included. Install KeePassXC only if you want to use an existing KeePassXC database. Preview builds are unsigned and may be blocked by your device’s security settings.
 
-Run the **same universal installer** again to find and install the latest stable version. The application also supports checking for newer versions. Existing encrypted vaults and workflow data are retained when upgrading.
+### Windows
 
-## Development
+Choose the artifact ending in `-Windows`. Run the file starting with **`LaunchFlow-Setup-v`** and follow the setup wizard. The universal installer is for stable releases.
 
-The core application is in `LaunchFlow/`. The standalone updater is in `bootstrapper/`; Windows setup definitions are in `installer/`; build support is in `tools/`.
+### Linux
 
-For a controlled build, open [Windows installer — manual build and release](https://github.com/KamiBuilds/LaunchFlow/actions/workflows/windows.yml), choose **Run workflow**, and leave **Publish stable release** unchecked. After installing and testing the resulting executables on Windows, run the workflow with **Publish stable release** checked to publish an update. Source changes do not start builds automatically.
+Run `uname -m` if you’re unsure which package to choose. **`x86_64`** means x64 and **`aarch64`** means ARM64.
 
-Windows developers can use `BUILD-INSTALLER.cmd` with .NET 8 SDK and Inno Setup. See [CHANGELOG.md](CHANGELOG.md) and [CODE-SIGNING.md](CODE-SIGNING.md) for development notes.
+Extract the **`.tar.gz`** archive. In the extracted **LaunchFlow** folder, launch the app from a terminal.
 
-## Privacy and security
+```bash
+./LaunchFlow
+```
 
-LaunchFlow keeps vault data locally. Do not commit credentials, encrypted databases, browser sessions, exported profiles, logs or signing certificates. Installer builds must be tested before public distribution.
+Keep the folder together. Use a graphical session with X11 or XWayland. Firefox and Chromium are included. Choose Firefox if Chromium’s sandbox is unavailable.
+
+### macOS
+
+Check **Apple menu → About This Mac** for your chip. Open the **`.dmg`**, drag **LaunchFlow** into **Applications** and open it there. Firefox and Chromium are included.
+
+For Firefox window placement, use **LaunchFlow → Settings → Request Firefox placement access**, then review the request under **System Settings → Privacy & Security → Accessibility**.
+
+<!-- Keep this installation guide on every branch. Preserve the branch-specific build marker below. -->
+<!-- Current build: **v0.7.8** -->
