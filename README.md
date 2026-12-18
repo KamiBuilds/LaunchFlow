@@ -1,10 +1,11 @@
 # LaunchFlow
+See [Linux and macOS builds](docs/DESKTOP.md) for native packages, setup and feature differences.
 
 **Open your websites. Sign in when needed. Replay the clicks you taught it.**
 
 LaunchFlow is a small Windows app for people who open the same sites every day (work dashboards, shops, tools). It keeps your website passwords in an encrypted vault on *your* PC, opens each site on the screen you choose, and can replay safe clicks you recorded earlier.
 
-> Current build: **v0.8.17** (test build — not a signed public release yet).
+> Current build: **v0.8.18** (test build — not a signed public release yet).
 
 ## Using the integration candidate
 
@@ -31,7 +32,7 @@ source ZIP. Anyone receiving a clean install must create their **own** master
 password and their **own empty vault** on first launch.
 
 - To share the app with a normal user, send the versioned
-  `LaunchFlow-Setup-v0.8.17-x64.exe` built by `BUILD-INSTALLER.ps1`.
+  `LaunchFlow-Setup-v0.8.18-x64.exe` built by `BUILD-INSTALLER.ps1`.
 - To share all *source files*, run
   `./MAKE-SAFE-ZIP.ps1 -Kind Source` rather than manually compressing your
   working folder. This takes Git-tracked files only and refuses vault data.

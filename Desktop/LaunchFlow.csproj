@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>LaunchFlow</AssemblyName>
+    <TargetFramework>net8.0</TargetFramework>
+    <Version>0.8.18</Version>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <DefineConstants>$(DefineConstants);PORTABLE_DESKTOP</DefineConstants>
+    <SelfContained Condition="'$(RuntimeIdentifier)' != ''">true</SelfContained>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.24"/>
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.24"/>
+    <PackageReference Include="Microsoft.Playwright" Version="1.63.0"/>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.31"/>
+    <PackageReference Include="Konscious.Security.Cryptography.Argon2" Version="1.3.1"/>
+    <Compile Include="../LaunchFlow/Services/Browser/MonitorService.cs"/>
+    <Compile Include="../LaunchFlow/Domain/Models/*.cs"/>
+    <Compile Include="../LaunchFlow/Services/Automation/AutomationEngine*.cs"/>
+    <Compile Include="../LaunchFlow/Services/Vault/VaultDatabase*.cs;../LaunchFlow/Services/Vault/VaultRecordCodec.cs;../LaunchFlow/Services/Vault/CredentialVault.cs;../LaunchFlow/Services/Vault/PasswordStrength.cs"/>
+    <Compile Include="../LaunchFlow/Services/Transfer/*.cs" Exclude="../LaunchFlow/Services/Transfer/LegacyMigration.cs"/>
+    <Compile Include="../LaunchFlow/Services/Login/*.cs;../LaunchFlow/Services/KeePass/*.cs;../LaunchFlow/Services/Policy/EnterprisePolicy.cs"/>
+    <Compile Include="../LaunchFlow/Services/Workspaces/RunIssueNotice.cs;../LaunchFlow/Services/Workspaces/StartupNetwork.cs;../LaunchFlow/Services/Workspaces/WorkspaceCatalog.cs"/>
+    <Compile Include="../LaunchFlow/Services/Persistence/ImportConfigurationProjection.cs;../LaunchFlow/UI/ViewModels/StudioViewModel.cs"/>
+  </ItemGroup>
+</Project>

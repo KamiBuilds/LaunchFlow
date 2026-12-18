@@ -1,5 +1,7 @@
 using LaunchFlow.Models;
+#if !PORTABLE_DESKTOP
 using Forms = System.Windows.Forms;
+#endif
 
 namespace LaunchFlow.Services;
 
@@ -25,6 +27,12 @@ public static class MonitorService
                 Bounds = new System.Drawing.Rectangle(0, 0, 1920, 1080) };
     }
 
+#if PORTABLE_DESKTOP
+    // Avalonia screens are UI-thread bound. Only publish immutable snapshots to automation.
+    private static volatile MonitorChoice[] _screens = [];
+    public static void SetMonitors(MonitorChoice[] screens) => _screens = screens;
+    public static IReadOnlyList<MonitorChoice> GetMonitors() => _screens;
+#else
     public static IReadOnlyList<MonitorChoice> GetMonitors()
     {
         var screens = Forms.Screen.AllScreens;
@@ -58,4 +66,5 @@ public static class MonitorService
 
         return list;
     }
+#endif
 }

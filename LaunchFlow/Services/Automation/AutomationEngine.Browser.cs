@@ -22,12 +22,14 @@ public sealed partial class AutomationEngine
     {
         ct.ThrowIfCancellationRequested();
         RequireAutomationUrl(workflow.StartUrl);
+#if !PORTABLE_DESKTOP
         // The encrypted snapshot is keyed by workflow ID. Keep the existing
         // on-disk profile; Chromium and Firefox cannot safely share its format.
         var profileDir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "LaunchFlow", "profiles-v2", workflow.Id.ToString("N"));
         EnsureBrowserProfileCompatibility(profileDir, workflow.Browser);
+#endif
         if (_sessions.TryGetValue(workflow.Id, out var existing))
         {
             // A workflow ID identifies its profile, not its requested browser.
@@ -55,6 +57,20 @@ public sealed partial class AutomationEngine
             ct.ThrowIfCancellationRequested();
         }
 
+#if PORTABLE_DESKTOP
+        // Playwright owns the temporary profile. Windows DPAPI profile archives
+        // must never be treated as portable browser data.
+        if (workflow.Browser is not ("Chromium" or "Firefox"))
+            throw new InvalidOperationException("Choose a supported browser for this device.");
+        var browserType = ResolveBrowserType(workflow.Browser);
+        var context = await LaunchContextWithRecoveryAsync(browserType, workflow, "",
+            new BrowserTypeLaunchPersistentContextOptions
+            {
+                Headless = false,
+                ViewportSize = ViewportSize.NoViewport,
+                ChromiumSandbox = workflow.Browser == "Chromium" ? true : null
+            }, ct).ConfigureAwait(false);
+#else
         // A saved browser may have been uninstalled since the website was added.
         // Never silently launch a different browser with a different profile.
         var wantsFirefox = workflow.Browser.Contains("Firefox", StringComparison.OrdinalIgnoreCase);
@@ -118,6 +134,7 @@ public sealed partial class AutomationEngine
                 "Could not start Firefox for automatic sign-in. Open Browser readiness → Install Firefox, " +
                 "or use Edge, Chrome, Brave, Opera, or Vivaldi. Details: " + ex.GetType().Name, ex);
         }
+#endif
         _unclaimedContexts.Add(context);
         try
         {

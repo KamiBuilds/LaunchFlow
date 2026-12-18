@@ -1,3 +1,8 @@
+# v0.8.18 — Linux and macOS desktop candidate (unreleased)
+
+- Add a self-contained Avalonia desktop for Linux and macOS alongside the Windows WPF installer. Share automation, vault, workspace, network and encrypted transfer code.
+- Package Chromium and Firefox per platform. Add headless desktop tests and browser acceptance against a local fixture. See docs/DESKTOP.md for limits.
+
 # v0.8.17 — Workspace dashboard candidate (unreleased)
 
 - Assign sites on a scaled Windows screen map by dragging or using the keyboard. Use a separate MVVM dashboard while retaining the existing shell and credential editor.

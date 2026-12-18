@@ -1,0 +1,50 @@
+name: Linux and macOS desktop packages
+on:
+  push:
+    branches: ['integration/v0.8.18-cross-platform']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, target: linux-x64 }
+          - { os: ubuntu-24.04-arm, target: linux-arm64 }
+          - { os: macos-15, target: osx-arm64 }
+          - { os: macos-15-intel, target: osx-x64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+      - name: Install Linux browser dependencies
+        if: runner.os == 'Linux'
+        run: |
+          dotnet build Desktop -c Release
+          driver=Desktop/bin/Release/net8.0/.playwright
+          "$driver"/node/linux-*/node "$driver/package/cli.js" install-deps chromium firefox
+      - name: Build native package and check vault and UI
+        run: bash Desktop/package.sh
+      - name: Upload candidate for testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: LaunchFlow-${{ matrix.target }}-${{ github.sha }}
+          path: dist/LaunchFlow-*-${{ matrix.target }}.*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Open local fixtures in both managed browsers
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run -a dotnet run --project tests/desktop -c Release --no-build -- --browsers
+          else
+            dotnet run --project tests/desktop -c Release --no-build -- --browsers
+          fi

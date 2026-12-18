@@ -221,6 +221,13 @@ public static class KeePassXcService
             return null;
         }
 
+#if PORTABLE_DESKTOP
+        // Do not hand a master password to an arbitrary executable on PATH.
+        string[] candidates = OperatingSystem.IsMacOS()
+            ? ["/Applications/KeePassXC.app/Contents/MacOS/keepassxc-cli"]
+            : ["/usr/bin/keepassxc-cli", "/usr/local/bin/keepassxc-cli"];
+        return candidates.FirstOrDefault(File.Exists);
+#else
         // Portable test harness uses an isolated fixture directory.
         foreach (var folder in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator))
         {
@@ -229,5 +236,6 @@ public static class KeePassXcService
             if (File.Exists(cli)) return cli;
         }
         return null;
+#endif
     }
 }
