@@ -160,7 +160,15 @@ public sealed partial class Shell : Window
     private void UnlockPage()
     {
         secure.IsVisible=false;
-        var create=!vault.Exists;
+        var state=vault.InspectStorage();
+        if (state is not (VaultStorageState.Absent or VaultStorageState.PresentNeedsAuthentication))
+        {
+            ShowPage(Card(Stack(Text("Cannot open this vault",22),
+                Text("Check the vault location for linked directories, an incomplete setup or an unsupported version. Preserve the existing files."),
+                Button("Check again",UnlockPage))));
+            return;
+        }
+        var create=state==VaultStorageState.Absent;
         var password=Field("Master password",secret:true);
         var repeat=Field("Repeat master password",secret:true);
         repeat.IsVisible=create;

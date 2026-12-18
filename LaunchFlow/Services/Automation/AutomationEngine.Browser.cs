@@ -63,13 +63,22 @@ public sealed partial class AutomationEngine
         if (workflow.Browser is not ("Chromium" or "Firefox"))
             throw new InvalidOperationException("Choose a supported browser for this device.");
         var browserType = ResolveBrowserType(workflow.Browser);
-        var context = await LaunchContextWithRecoveryAsync(browserType, workflow, "",
-            new BrowserTypeLaunchPersistentContextOptions
-            {
-                Headless = false,
-                ViewportSize = ViewportSize.NoViewport,
-                ChromiumSandbox = workflow.Browser == "Chromium" ? true : null
-            }, ct).ConfigureAwait(false);
+        IBrowserContext context;
+        try
+        {
+            context = await LaunchContextWithRecoveryAsync(browserType, workflow, "",
+                new BrowserTypeLaunchPersistentContextOptions
+                {
+                    Headless = false,
+                    ViewportSize = ViewportSize.NoViewport,
+                    ChromiumSandbox = workflow.Browser == "Chromium" ? true : null
+                }, ct).ConfigureAwait(false);
+        }
+        catch (PlaywrightException ex) when (workflow.Browser == "Chromium" &&
+            ex.Message.Contains("sandbox", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(RunIssueNotice.SandboxUnavailable, ex);
+        }
 #else
         // A saved browser may have been uninstalled since the website was added.
         // Never silently launch a different browser with a different profile.

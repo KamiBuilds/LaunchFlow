@@ -71,7 +71,7 @@ public sealed partial class Shell
     private void Edit(WebsiteWorkflow? original)
     {
         var draft=DesktopData.Copy(config);
-        var site=original==null ? new WebsiteWorkflow { Name="", StartUrl="", Browser="Chromium", AutoLogin=false,LoginMode="None" }
+        var site=original==null ? new WebsiteWorkflow { Name="", StartUrl="", Browser=OperatingSystem.IsLinux()?"Firefox":"Chromium", AutoLogin=false,LoginMode="None" }
             : draft.Workflows.Single(w=>w.Id==original.Id);
         if (original==null) draft.Workflows.Add(site);
         var name=Field("Site name",site.Name);

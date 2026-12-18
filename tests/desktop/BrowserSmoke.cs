@@ -5,7 +5,7 @@ using LaunchFlow.Services;
 
 internal static class BrowserSmoke
 {
-    internal static async Task Run()
+    internal static async Task Run(bool checkSandbox)
     {
         using var limit=new CancellationTokenSource(TimeSpan.FromMinutes(3));
         using var server=new TcpListener(IPAddress.Loopback,0);
@@ -36,6 +36,12 @@ internal static class BrowserSmoke
             {
                 var site=new WebsiteWorkflow { Browser=browser,StartUrl=url+browser,AutoLogin=false,LoginMode="None" };
                 var result=await engine.RunAsync([site],limit.Token,configuration:new Configuration { Workflows={site} });
+                if (checkSandbox && browser=="Chromium" && result.Failures.SingleOrDefault()?.Reason==RunIssueNotice.SandboxUnavailable)
+                {
+                    if (hits.ContainsKey("/Chromium")) throw new Exception("Unexpected navigation after sandbox failure");
+                    Console.WriteLine("::warning::Chromium sandbox unavailable on this host. Firefox passed. Chromium navigation was NOT verified.");
+                    continue;
+                }
                 if (result.FinishedCount!=1 || !hits.ContainsKey("/"+browser))
                     throw new Exception(browser+" failed to open the test page: "+result.Failures.FirstOrDefault()?.Reason);
                 await engine.CloseSessionsAsync();

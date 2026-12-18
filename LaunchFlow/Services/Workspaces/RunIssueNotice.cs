@@ -14,6 +14,8 @@ public enum RunIssueCode
 /// full URLs, credentials, private labels or raw DOM payloads.</summary>
 public static class RunIssueNotice
 {
+    public const string SandboxUnavailable = "Chromium could not start with its sandbox. Choose Firefox or ask your administrator about sandbox support.";
+
     public static RunIssueCode FromLoginCode(string? code) => code switch
     {
         "mfa" => RunIssueCode.ExtraAuthenticationObserved,
@@ -98,6 +100,7 @@ public static class RunIssueNotice
         // browser driver. Do not use substring matching for secrets or URLs.
         return raw switch
         {
+            SandboxUnavailable => SandboxUnavailable,
             "Credential document changed. Retry sign-in manually." or
             "Credential form changed. Retry sign-in manually." or
             "Credential field changed or was not ready. Retry sign-in manually." =>

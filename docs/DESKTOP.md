@@ -19,7 +19,7 @@ tar -xzf LaunchFlow-v0.8.18-linux-x64.tar.gz -C "$HOME/.local/opt/launchflow-0.8
 - **Mac** uses osx-arm64 for Apple silicon or osx-x64 for Intel. Verify with shasum -a 256 -c and the matching .sha256 file. Open the DMG and drag LaunchFlow to Applications. Gatekeeper or managed device policies may prevent launch. Leave system security controls enabled.
 - **Windows x64** uses the separate Windows installer workflow. Extract the artifact and run LaunchFlow-Setup-v0.8.18-x64.exe.
 
-The runtime and two Playwright browsers are bundled. Keep the entire folder together. Linux needs glibc and desktop libraries including X11, fontconfig, GTK, NSS, ATK and ALSA. The native Linux jobs use Ubuntu. Fedora, other distributions, different display servers and managed devices require separate acceptance. Chromium needs its sandbox available. Use a regular desktop account.
+The runtime and two Playwright browsers are bundled. Keep the entire folder together. Linux needs glibc and desktop libraries including X11, fontconfig, GTK, NSS, ATK and ALSA. The native Linux jobs use Ubuntu. Fedora, other distributions, different display servers and managed devices require separate acceptance. Chromium needs its sandbox available. Linux defaults to Firefox. On Ubuntu 24.04 the first test runners opened Firefox but failed to start Chromium. Keep sandbox protections enabled and choose Firefox if affected. Use a regular desktop account.
 
 ## Move your sites
 
