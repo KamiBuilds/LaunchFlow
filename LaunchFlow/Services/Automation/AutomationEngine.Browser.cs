@@ -60,7 +60,7 @@ public sealed partial class AutomationEngine
 #if PORTABLE_DESKTOP
         // Playwright owns the temporary profile. Windows DPAPI profile archives
         // must never be treated as portable browser data.
-        if (workflow.Browser is not ("Chromium" or "Firefox"))
+        if (workflow.Browser is not ("Chromium" or "Firefox" or "Chrome"))
             throw new InvalidOperationException("Choose a supported browser for this device.");
         var browserType = ResolveBrowserType(workflow.Browser);
         IBrowserContext context;
@@ -71,7 +71,8 @@ public sealed partial class AutomationEngine
                 {
                     Headless = false,
                     ViewportSize = ViewportSize.NoViewport,
-                    ChromiumSandbox = workflow.Browser == "Chromium" ? true : null
+                    Channel = workflow.Browser == "Chrome" ? "chrome" : null,
+                    ChromiumSandbox = workflow.Browser != "Firefox" ? true : null
                 }, ct).ConfigureAwait(false);
         }
         catch (PlaywrightException ex) when (workflow.Browser == "Chromium" &&
@@ -218,6 +219,9 @@ public sealed partial class AutomationEngine
                message.Contains("singleton", StringComparison.OrdinalIgnoreCase);
     }
 
+#if PORTABLE_DESKTOP
+    public event Action? PlacementUnavailable;
+#endif
     private async Task PositionWindowAsync(IPage page, WebsiteWorkflow workflow, CancellationToken ct)
     {
         ICDPSession? cdp = null;
@@ -236,6 +240,12 @@ public sealed partial class AutomationEngine
 #if WINDOWS
                 if (!await FirefoxPlacement.TryPlaceAsync(workflow.Id, bounds, ct).ConfigureAwait(false))
                     Log("Could not verify or position a unique LaunchFlow Firefox window. Check its screen.");
+#elif PORTABLE_DESKTOP
+                if (!await SessionProbe.PlaceFirefox(page,bounds,ct).ConfigureAwait(false))
+                {
+                    Log("Firefox placement unavailable. Check the display server or Accessibility permission.");
+                    PlacementUnavailable?.Invoke();
+                }
 #else
                 Log("Firefox placement requires Windows.");
 #endif

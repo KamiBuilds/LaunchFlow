@@ -1,7 +1,7 @@
 name: Linux and macOS desktop packages
 on:
   push:
-    branches: ['integration/v0.8.18-cross-platform']
+    branches: ['integration/v0.8.19-desktop-parity']
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,6 +27,8 @@ jobs:
       - name: Install Linux browser dependencies
         if: runner.os == 'Linux'
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libx11-dev
           dotnet build Desktop -c Release
           driver=Desktop/bin/Release/net8.0/.playwright
           "$driver"/node/linux-*/node "$driver/package/cli.js" install-deps chromium firefox

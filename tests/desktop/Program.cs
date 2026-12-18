@@ -11,6 +11,13 @@ if (args.Contains("--browsers")) { BrowserSmoke.Run(args.Contains("--check-sandb
 AppBuilder.Configure<DesktopApp>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
 // macOS TMPDIR often begins with /var, a symlink. Exercise a regular
 // parent like the production vault under the user's home directory.
+var edges = new SessionEdges();
+if (edges.Observe(false) || edges.Observe(false) || !edges.Observe(true) || edges.Observe(true)
+    || edges.Observe(null) || !edges.Observe(false) || edges.Observe(false))
+    throw new Exception("Duplicate or unknown session events triggered automation.");
+if (!edges.ConsumeUnlock() || edges.ConsumeUnlock()) throw new Exception("Stale unlock replay");
+if (SessionProbe.Parse("(false,)")!=false || SessionProbe.Parse("yes")!=true ||
+    SessionProbe.Parse("failure")!=null) throw new Exception("Unsafe session parsing");
 var tmp = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory,Guid.NewGuid().ToString("N")));
 try
 {

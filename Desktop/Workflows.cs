@@ -19,7 +19,7 @@ public sealed partial class Shell
         Dashboard(message);
     }
 
-    private async Task Run(List<WebsiteWorkflow> sites,bool automatic=false,string? master=null)
+    private async Task Run(List<WebsiteWorkflow> sites,bool automatic=false,string? master=null,int delay=0)
     {
         if (sites.Count==0) { notice.Text="Select at least one enabled site."; return; }
         if (sites.Any(s=>!DesktopData.SafeUrl(s.StartUrl,s.AutoLogin)))
@@ -31,7 +31,7 @@ public sealed partial class Shell
                 Command("Continue",()=>{
                     var secret=key.Text??""; key.Clear();
                     Dashboard();
-                    return Run(sites,automatic,secret);
+                    return Run(sites,automatic,secret,delay);
                 },true),Back()))));
             return;
         }
@@ -41,6 +41,11 @@ public sealed partial class Shell
         stop.IsVisible=true;
         try
         {
+            if (automatic && delay>0)
+            {
+                notice.Text="Waiting after OS unlock…";
+                await Task.Delay(TimeSpan.FromSeconds(Math.Clamp(delay,0,300)),token);
+            }
             if (automatic && !string.IsNullOrEmpty(config.StartupAdapter))
             {
                 notice.Text="Waiting for the selected network…";
@@ -55,15 +60,19 @@ public sealed partial class Shell
             RefreshScreens();
             var session=vault.SessionGeneration;
             var watch=System.Diagnostics.Stopwatch.StartNew();
+            placementFailed=false;
             var result=await engine.RunAsync(sites,token,includeDisabled:!automatic,configuration:config,keepassMasterPassword:master);
             token.ThrowIfCancellationRequested();
             var receipt=new RunReceipt(DateTimeOffset.UtcNow,watch.ElapsedMilliseconds,result.FinishedCount,
                 result.FailedCount,result.LoginNeedsAttention.Count+result.StepsNeedAttention.Count);
             if (config.RecordHistory) config.AddReceipt(receipt);
             vault.SaveConfiguration(config,session);
+            failedDashboards=result.Failures.Select(f=>f.WorkflowId).ToHashSet();
+            Dashboard();
             notice.Text=receipt.Summary + (result.Failures.FirstOrDefault() is { } problem ?
                 $"   ·   {problem.WorkflowName} — {problem.Reason}" : result.LoginNeedsAttention.Count>0 ?
                 "   ·   Complete sign-in in the browser." : "");
+            if (placementFailed) notice.Text+="   ·   Firefox could not move. Check Accessibility or XWayland.";
         }
         finally { runCancellation=null; }
     }
@@ -78,8 +87,12 @@ public sealed partial class Shell
         var address=Field("https://",site.StartUrl);
         var destination=Field("Optional destination after sign-in",site.DestinationUrl);
         var enabled=Check("Include in enabled runs",site.Enabled);
-        string[] browsers=["Chromium","Firefox","Default browser (open only)"];
-        var browser=Choose(browsers,Array.IndexOf(browsers,site.Browser));
+        var browsers=new List<string>{"Chromium","Firefox","Default browser (open only)"};
+        if (site.Browser=="Chrome" || File.Exists(OperatingSystem.IsMacOS()?
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome":"/opt/google/chrome/chrome")) browsers.Add("Chrome");
+        var browser=Choose(browsers,browsers.IndexOf(site.Browser));
+        var forgetProvider=Check("Forget approved sign-in providers",false);
+        forgetProvider.IsVisible=site.ApprovedLoginOrigins.Count>0 || site.PasswordCredentialOrigin!="" || site.CredentialOrigin!="";
         var mode=Choose(new[]{"Saved sign-in","Open only","Browser SSO"},WebsiteLoginMode.Index(WebsiteLoginMode.Resolve(site.LoginMode,site.AutoLogin)));
         var screens=RefreshScreens();
         var monitor=Choose(screens,Array.IndexOf(screens,MonitorService.Resolve(site,screens)));
@@ -117,6 +130,7 @@ public sealed partial class Shell
                 { notice.Text="Remove the previous login and actions before changing domains."; return; }
                 DesktopData.ResetTrust(site);
             }
+            if (forgetProvider.IsChecked==true) DesktopData.ResetTrust(site);
             site.Name=name.Text.Trim(); site.StartUrl=url; site.DestinationUrl=target;
             site.Enabled=enabled.IsChecked==true; site.Browser=browsers[browser.SelectedIndex];
             site.LoginMode=WebsiteLoginMode.FromIndex(mode.SelectedIndex); site.AutoLogin=usePassword;
@@ -147,8 +161,8 @@ public sealed partial class Shell
                 config=clean; Dashboard("Website deleted.");
             }),Back()))))));
         ShowPage(Stack(Text(original==null?"New website":"Edit website",26),
-            Card(Stack(name,address,destination,enabled,Text("Browser"),browser,Text("Screen preference · Chromium only"),monitor)),
+            Card(Stack(name,address,destination,enabled,Text("Browser"),browser,Text("Screen preference · Chromium and Firefox"),monitor)),
             Card(Stack(Text("Sign-in"),mode,Text(has?"A login is saved. Leave fields blank to keep it.":"Optional local login or KeePassXC entry"),
-                login,pass,remove,entry,clearSteps)),actions));
+                login,pass,remove,entry,forgetProvider,clearSteps)),actions));
     }
 }

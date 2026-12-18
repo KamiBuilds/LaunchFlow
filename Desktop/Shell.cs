@@ -24,7 +24,30 @@ public sealed partial class Shell : Window
     private DateTime lastInput = DateTime.UtcNow;
     private readonly IBrush panel = Brush.Parse("#182639");
 
-    public Shell(VaultDatabase database)
+    private readonly CancellationTokenSource lifetime=new();
+    private readonly SessionEdges session=new();
+    private bool? sessionAvailable;
+    private bool shouldResume;
+    private volatile bool placementFailed;
+
+    private void SessionChanged(bool? state)
+    {
+        if (closing) return;
+        sessionAvailable=state.HasValue;
+        if (!session.Observe(state)) return;
+        if (session.Locked)
+        {
+            shouldResume=active!=null && config.RunOnUnlock;
+            _=LockAsync();
+        }
+        else
+        {
+            if (shouldResume) { Show(); WindowState=WindowState.Normal; Activate(); }
+            if (!locking) UnlockPage();
+        }
+    }
+
+    public Shell(VaultDatabase database,bool watchSession=false)
     {
         vault=database;
         Title="LaunchFlow";
@@ -67,7 +90,15 @@ public sealed partial class Shell : Window
         engine.OnWorkflowStatus+=(site,status)=>Dispatcher.UIThread.Post(()=>{
             if (active!=null && working) notice.Text=$"{site}   ·   {status}";
         });
+        engine.ApproveCredentialOriginAsync=ApproveOrigin;
+        engine.PlacementUnavailable+=()=>placementFailed=true;
         UnlockPage();
+        if (watchSession)
+        {
+            AttachShortcuts();
+            Opened+=(_,_)=>_ = SessionProbe.Watch(SessionChanged,lifetime.Token);
+            Closed+=(_,_)=>lifetime.Cancel();
+        }
     }
 
     private static TextBlock Text(string value,int size=14,string color="#DFEAF4") => new()
@@ -101,6 +132,7 @@ public sealed partial class Shell : Window
     }
     private void ShowPage(Control body,string message="")
     {
+        onDashboard=false;
         page.Content=body;
         notice.Text=message;
         lastInput=DateTime.UtcNow;
@@ -112,7 +144,7 @@ public sealed partial class Shell : Window
     private Task? operation;
     private async Task Perform(Func<Task> action)
     {
-        if (working || closing) return;
+        if (working || closing || locking || session.Locked) return;
         working=true;
         page.IsEnabled=false;
         secure.IsEnabled=active!=null;
@@ -135,7 +167,11 @@ public sealed partial class Shell : Window
         secure.IsEnabled=false;
         var old=active;
         active=null;
+        failedDashboards.Clear();
+        onDashboard=false;
+        stopTeaching?.Invoke();
         old?.Cancel();
+        if (old!=null) vault.Lock();
         page.Content=null;
         notice.Text="Closing controlled browsers…";
         try
@@ -160,6 +196,11 @@ public sealed partial class Shell : Window
     private void UnlockPage()
     {
         secure.IsVisible=false;
+        if (session.Locked)
+        {
+            ShowPage(Card(Text("Session locked. Unlock the operating system to continue.")));
+            return;
+        }
         var state=vault.InspectStorage();
         if (state is not (VaultStorageState.Absent or VaultStorageState.PresentNeedsAuthentication))
         {
@@ -179,11 +220,13 @@ public sealed partial class Shell : Window
             password.Clear(); repeat.Clear();
             if (create) await Task.Run(()=>vault.Initialize(key,new Configuration()));
             else if (!await Task.Run(()=>vault.Unlock(key))) { notice.Text="Unable to unlock this vault."; return; }
-            if (closing || locking) return;
+            if (closing || locking || session.Locked) { vault.Lock(); return; }
             DisplayVault();
-            var auto=firstUnlock && config.RunOnAppStart;
+            var resume=session.ConsumeUnlock() && shouldResume && config.RunOnUnlock;
+            shouldResume=false;
+            var auto=resume || (firstUnlock && config.RunOnAppStart);
             firstUnlock=false;
-            if (auto) await Run(config.Workflows.Where(w=>w.Enabled).ToList(),true);
+            if (auto) await Run(config.Workflows.Where(w=>w.Enabled).ToList(),true,delay:resume?config.UnlockDelaySeconds:0);
         },true);
         submit.IsDefault=true;
         var box=Card(Stack(Text(create?"Set up this device":"Welcome back",26),
@@ -205,7 +248,8 @@ public sealed partial class Shell : Window
     private MonitorChoice[] RefreshScreens()
     {
         var screens=Screens.All.Select((s,i)=>new MonitorChoice {
-            Index=i, IsPrimary=s.IsPrimary, DeviceName=s.DisplayName??$"Screen-{i}",
+            Index=i, IsPrimary=s.IsPrimary, DeviceName=!string.IsNullOrWhiteSpace(s.DisplayName) && Screens.All.Count(other=>other.DisplayName==s.DisplayName)==1
+                ? s.DisplayName : $"Screen-{i}",
             Name=$"{i+1}   {s.DisplayName}   {s.Bounds.Width}×{s.Bounds.Height}"+(s.IsPrimary?"  ★":""),
             Bounds=new(s.WorkingArea.X,s.WorkingArea.Y,s.WorkingArea.Width,s.WorkingArea.Height)
         }).ToArray();
@@ -223,20 +267,30 @@ public sealed partial class Shell : Window
                 Button("+ Add website",()=>Edit(null)), Button("Layout",LayoutPage),
                 Button("Workspaces",Groups),Button("History",History),Button("Settings",Settings),
                 Button("Transfer",Transfer)));
+        var retry=config.Workflows.Where(w=>failedDashboards.Contains(w.Id) && w.Enabled &&
+            !w.AutoLogin && w.LoginMode=="None" && w.Steps.Count==0 && string.IsNullOrEmpty(w.DestinationUrl)).ToList();
+        if (retry.Count>0) list.Children.Add(Command("Retry failed dashboards",()=>Run(retry)));
         if (config.Workflows.Count==0)
             list.Children.Add(Card(Stack(Text("Start with a website",21),
                 Text("Choose Add website or use Transfer to import an encrypted LaunchFlow backup."))));
         foreach (var site in config.Workflows)
         {
-            var buttons=Row(Button("Edit",()=>Edit(site)),Command("Run",()=>Run([site])));
+            var buttons=Row(Button("Edit",()=>Edit(site)),Command("Teach",()=>Teach(site)),
+                Command("Duplicate",()=>{
+                    var draft=DesktopData.Copy(config);
+                    draft.Workflows.Add(site.CloneWithoutCredential());
+                    Save(draft,"Disabled copy created without saved credentials.");
+                    return Task.CompletedTask;
+                }),Command("Run",()=>Run([site])));
             var line=new DockPanel();
             DockPanel.SetDock(buttons,Dock.Right);
             line.Children.Add(buttons);
             var screen=MonitorService.Resolve(site,screens);
-            var target=site.Browser=="Chromium"?$"Screen {screen.Index+1}":"Automatic screen";
+            var target=site.Browser is "Chromium" or "Firefox" or "Chrome"?$"Screen {screen.Index+1}":"Automatic screen";
             line.Children.Add(Stack(Text(site.Name,18),Text($"{site.Browser}   ·   {target}   ·   {(site.Enabled?"Enabled":"Off")}",13,"#A3BCCF")));
             list.Children.Add(Card(line));
         }
         ShowPage(list,message);
+        onDashboard=true;
     }
 }

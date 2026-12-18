@@ -49,19 +49,37 @@ public sealed partial class Shell
 
     private void Settings()
     {
+        var installed=File.Exists(LoginStartup.FilePath);
+        var login=Check("Start LaunchFlow when I log in",installed);
+        var unlock=Check("Run after OS unlock and vault authentication",config.RunOnUnlock);
+        var delay=new NumericUpDown { Minimum=0, Maximum=300, Value=Math.Clamp(config.UnlockDelaySeconds,0,300) };
+        var access=Command("Request Firefox placement access",async ()=>{
+            var result=await SessionProbe.Call(active!.Token,SessionProbe.Helper,"access");
+            notice.Text=result!=null?"Accessibility permission is available.":"Review System Settings → Privacy & Security → Accessibility.";
+        });
+        access.IsVisible=OperatingSystem.IsMacOS();
+        var parallel=Check("Open up to three independent dashboards at once",config.ParallelOpenOnly);
+        var preserve=Check("Keep the current dashboard page on repeat runs",config.PreserveDashboardPage);
         var auto=Check("Run enabled sites after the first unlock on startup",config.RunOnAppStart);
         var model=new StudioViewModel(config,RefreshScreens(),StartupNetwork.Read());
         var network=Choose(model.Options.Select(a=>a.Name),model.Options.IndexOf(model.Adapter));
         var db=Field("Absolute path to database.kdbx",config.KeePassDatabasePath);
         var key=Field("Optional key file path",config.KeePassKeyFilePath);
         var minutes=new NumericUpDown { Minimum=1,Maximum=120,Value=Math.Clamp(config.VaultLockMinutes,1,120),Increment=1 };
-        ShowPage(Stack(Text("Settings",26),Card(Stack(auto,Text("Wait up to 90 seconds for an IP on this adapter"),network,
+        ShowPage(Stack(Text("Settings",26),Card(Stack(login,auto,unlock,
+            Text(sessionAvailable==true?"OS lock detection active.":"OS lock detection unavailable or still connecting. Use Lock manually."),
+            Text("Delay after unlocking (seconds)"),delay,access,Text("Wait up to 90 seconds for an IP on this adapter"),network,
             Text("Manual runs start immediately. VPN adapter state cannot confirm access to a site."),
             Text("Lock and close controlled browsers after inactivity in LaunchFlow (minutes)"),minutes)),
+            Card(Stack(parallel,preserve,Button("Change master password",ChangePassword))),
             Card(Stack(Text("KeePassXC",19),Text(KeePassXcService.IsCliAvailable()?"CLI found":"Install KeePassXC to use external entries."),db,key)),
             Row(Command("Save settings",()=>{
                 var draft=DesktopData.Copy(config);
+                draft.ParallelOpenOnly=parallel.IsChecked==true;
+                draft.PreserveDashboardPage=preserve.IsChecked==true;
                 draft.RunOnAppStart=auto.IsChecked==true;
+                draft.RunOnUnlock=unlock.IsChecked==true;
+                draft.UnlockDelaySeconds=(int)(delay.Value??5);
                 draft.StartupAdapter=model.Options[network.SelectedIndex].Id;
                 draft.VaultLockMinutes=(int)(minutes.Value??10);
                 draft.KeePassDatabasePath=db.Text?.Trim();
@@ -69,7 +87,11 @@ public sealed partial class Shell
                 foreach (var path in new[]{draft.KeePassDatabasePath,draft.KeePassKeyFilePath})
                     if (!string.IsNullOrEmpty(path) && (!Path.IsPathFullyQualified(path) || !File.Exists(path)))
                     { notice.Text="Choose an existing file by its full path."; return Task.CompletedTask; }
-                Save(draft); return Task.CompletedTask;
+                var register=login.IsChecked==true;
+                if (register!=installed) LoginStartup.Set(register);
+                try { Save(draft); }
+                catch { if (register!=installed) LoginStartup.Set(installed); throw; }
+                return Task.CompletedTask;
             },true),Back())));
     }
 
@@ -80,7 +102,7 @@ public sealed partial class Shell
         var scale=Math.Min(720/model.MapWidth,220/model.MapHeight);
         var map=new Canvas { Width=model.MapWidth*scale,Height=model.MapHeight*scale };
         var list=Stack(Text("Screen layout",26),
-            Text("Drag a Chromium site onto a display or choose a screen below. Window managers may override placement."),
+            Text("Drag a Chromium or Firefox site onto a display or choose a screen below. Window managers may override placement."),
             new Viewbox { Child=map,MaxHeight=220,StretchDirection=Avalonia.Media.StretchDirection.DownOnly });
         foreach (var tile in model.Displays)
         {
@@ -91,7 +113,7 @@ public sealed partial class Shell
             Canvas.SetTop(box,tile.Top*scale);
             map.Children.Add(box);
         }
-        foreach (var site in model.Sites.Where(s=>s.Detail.StartsWith("Chromium",StringComparison.Ordinal)))
+        foreach (var site in model.Sites.Where(s=>s.CanPlace))
         {
             var choice=Choose(screens,Array.IndexOf(screens,site.Screen));
             choice.SelectionChanged+=(_,_)=>site.Screen=choice.SelectedItem as MonitorChoice;

@@ -17,6 +17,11 @@ version=$(sed -n 's|.*<Version>\(.*\)</Version>.*|\1|p' Desktop/LaunchFlow.cspro
 mkdir -p dist
 out="$PWD/dist/LaunchFlow-v$version-$rid"
 dotnet publish Desktop -c Release -r "$rid" --self-contained true -p:TreatWarningsAsErrors=true -o "$app"
+if [[ "$rid" == linux-* ]]; then
+  cc -Wall -Wextra -O2 Desktop/native/place.c -o "$app/LaunchFlowNative" -lX11
+else
+  swiftc -O Desktop/native/desktop.swift -o "$app/LaunchFlowNative"
+fi
 export PLAYWRIGHT_BROWSERS_PATH="$app/browsers"
 driver="$app/.playwright/node/$node/node"
 chmod +x "$app/LaunchFlow" "$driver"
@@ -46,6 +51,8 @@ PLIST
 fi
 if [[ -n "${GITHUB_ENV:-}" ]]; then
   # The workflow needs the same pinned browsers for the integration test.
-  mv "$app/browsers" "$RUNNER_TEMP/lf-browsers"
-  echo "PLAYWRIGHT_BROWSERS_PATH=$RUNNER_TEMP/lf-browsers" >> "$GITHUB_ENV"
+  mv "$app/browsers" tests/desktop/bin/Release/net8.0/browsers
+  cp "$app/LaunchFlowNative" tests/desktop/bin/Release/net8.0/
+  RUNNER_BROWSERS="$PWD/tests/desktop/bin/Release/net8.0/browsers"
+  echo "PLAYWRIGHT_BROWSERS_PATH=$RUNNER_BROWSERS" >> "$GITHUB_ENV"
 fi

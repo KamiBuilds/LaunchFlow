@@ -1,3 +1,10 @@
+# v0.8.19 — Desktop automation candidate (unreleased)
+
+- Connect the shared visual Teach recorder to Linux and macOS with review, pause, reordering and cancellation on lock.
+- Add native Firefox placement helpers, user login registration, OS lock detection, authenticated unlock runs and tray controls.
+- Add trusted provider approval, password rotation, duplicate, retry, parallel dashboard and route settings. Retain the sandbox when Chromium cannot start.
+- See docs/DESKTOP.md for operating-system differences and permission requirements.
+
 # v0.8.18 — Linux and macOS desktop candidate (unreleased)
 
 - Add a self-contained Avalonia desktop for Linux and macOS alongside the Windows WPF installer. Share automation, vault, workspace, network and encrypted transfer code.

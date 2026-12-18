@@ -18,6 +18,8 @@ public sealed class DesktopApp : Application
         Environment.SetEnvironmentVariable("PLAYWRIGHT_BROWSERS_PATH",
             Path.Combine(AppContext.BaseDirectory, "browsers"));
         Environment.SetEnvironmentVariable("PLAYWRIGHT_NODEJS_PATH", null);
+        if (OperatingSystem.IsLinux() && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DISPLAY")))
+            Environment.SetEnvironmentVariable("MOZ_ENABLE_WAYLAND","0");
         FileStream instance;
         try { instance = File.Open(Path.Combine(root,"desktop.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
         catch (IOException) { Console.Error.WriteLine("LaunchFlow is already open or the vault directory is unavailable."); return 2; }
@@ -34,7 +36,7 @@ public sealed class DesktopApp : Application
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            desktop.MainWindow = new Shell(VaultDatabase.Current);
+            desktop.MainWindow = new Shell(VaultDatabase.Current,watchSession:true);
         base.OnFrameworkInitializationCompleted();
     }
 }
