@@ -88,7 +88,7 @@ public partial class MainWindow
         {
             StartupDiagnostics.Record(StartupDiagnostics.Stage.OptionalUiInitializationFailed, ex);
         }
-        if (_configuration.RunOnAppStart) Dispatcher.BeginInvoke(new Action(() => _ = RunEnabledAsync()));
+        if (_configuration.RunOnAppStart) Dispatcher.BeginInvoke(new Action(() => _ = RunWhenReadyAsync()));
         // --tray is handled in App.OnStartup to avoid a window flash; keep this
         // as a fallback if the window was shown before the flag was applied.
         if (Environment.GetCommandLineArgs().Contains("--tray", StringComparer.OrdinalIgnoreCase)

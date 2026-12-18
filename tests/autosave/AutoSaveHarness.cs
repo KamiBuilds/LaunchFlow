@@ -67,6 +67,20 @@ void Sql(string statement)
 
 try
 {
+    Run("dashboard history and adapter survive encrypted cold reopen and clearing", () =>
+    {
+        var config = BaseConfiguration();
+        config.StartupAdapter = "synthetic-adapter";
+        config.AddReceipt(new(DateTimeOffset.UtcNow, 1200, 3, 1, 0));
+        new ConfigStore(vault).SaveDurable(config, vault.SessionGeneration);
+        var reopened = ColdRead();
+        Check(reopened.StartupAdapter == "synthetic-adapter" && reopened.History.Single().Finished == 3,
+            "dashboard did not persist");
+        reopened.History.Clear();
+        new ConfigStore(vault).SaveDurable(reopened, vault.SessionGeneration);
+        Check(ColdRead().History.Count == 0, "history was not cleared");
+    });
+
     Run("actual dirty subscriptions -> timer -> unchanged SaveAll -> encrypted cold reopen", () =>
     {
         var ui = new AutoSaveFixture();

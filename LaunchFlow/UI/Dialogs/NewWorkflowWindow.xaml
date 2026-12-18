@@ -82,8 +82,8 @@
         <ComboBox x:Name="BrowserCombo" Margin="0,6,0,12"
                   DropDownOpened="BrowserCombo_DropDownOpened"
                   ToolTip="Shows browsers found on this PC. Default browser only opens the page — it cannot sign in for you."/>
-        <TextBlock Text="Screen (Chromium browsers only)" FontWeight="SemiBold"/>
-        <ComboBox x:Name="MonitorCombo" ToolTip="Firefox and the default browser choose their own screen. Use Edge or Chrome for placement." Margin="0,6,0,12"/>
+        <TextBlock Text="Screen (controlled browsers)" FontWeight="SemiBold"/>
+        <ComboBox x:Name="MonitorCombo" ToolTip="The default browser chooses its own screen. Firefox placement needs a unique automation window." Margin="0,6,0,12"/>
         <TextBlock Text="3. Sign in (optional)" Foreground="#6EE7D7" FontSize="16"
                    FontWeight="SemiBold" Margin="0,0,0,9"/>
         <CheckBox x:Name="AutoLoginCheck" Content="Sign in automatically using email and password" IsChecked="False"/>

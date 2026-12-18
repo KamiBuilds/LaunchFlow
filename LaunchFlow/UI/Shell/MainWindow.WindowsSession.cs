@@ -34,6 +34,8 @@ public partial class MainWindow
     {
         if (_windowsLocked) return; // Duplicate Windows events must not create timers.
         _windowsLocked = true;
+        _networkTicket++;
+        _studio?.Close();
         // Recording cannot continue in the background while Windows is locked,
         // even when the encrypted vault remains unlocked for the grace period.
         CloseActiveRecorderForLock();
@@ -104,7 +106,7 @@ public partial class MainWindow
             int seconds = Math.Clamp(_configuration.UnlockDelaySeconds, 0, 300);
             AppendLog($"Windows session unlocked: starting in {seconds} seconds.");
             await Task.Delay(TimeSpan.FromSeconds(seconds), _unlockCancellation.Token);
-            await RunEnabledAsync();
+            await RunWhenReadyAsync();
         }
         catch (OperationCanceledException) { /* superseded by another session event */ }
     }

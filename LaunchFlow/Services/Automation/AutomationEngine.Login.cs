@@ -38,7 +38,7 @@ public sealed partial class AutomationEngine
 
         Progress(workflow, "Opening browser…");
         var page = await GetOrCreatePageAsync(workflow, ct).ConfigureAwait(false);
-        await PositionWindowAsync(page, workflow).ConfigureAwait(false);
+        await PositionWindowAsync(page, workflow, ct).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
 
         var currentUrl = page.Url;

@@ -27,6 +27,9 @@ public static class SecureTransferService
         ArgumentNullException.ThrowIfNull(vault);
         var snapshot = vault.CaptureExportSnapshot(includePasswords,
             expectedSession ?? VaultDatabase.Current.SessionGeneration);
+        snapshot.Config.History = new();
+        snapshot.Config.StartupAdapter = "";
+        snapshot.Config.RecordHistory = true;
         var package = new PortableExport.PortablePackage
         {
             Config = snapshot.Config,

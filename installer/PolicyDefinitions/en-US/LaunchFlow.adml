@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitionResources revision="1.0" schemaVersion="1.0">
+  <displayName>LaunchFlow</displayName>
+  <description>LaunchFlow computer policies</description>
+  <resources>
+    <stringTable>
+      <string id="Product">LaunchFlow</string>
+      <string id="DisableAutomation">Disable website automation</string>
+      <string id="DisableCredentialFill">Block credential filling</string>
+      <string id="DisableCredentialStorage">Block credential storage and access</string>
+      <string id="DisableTeach">Disable Teach mode</string>
+      <string id="DisableExport">Disable portable imports and exports</string>
+      <string id="DisableUpdateChecks">Disable in-app update checks</string>
+      <string id="RequireHttpsForCredentials">Require HTTPS for credentials</string>
+      <string id="AllowedHosts">Restrict automation to listed hosts</string>
+    </stringTable>
+    <presentationTable>
+      <presentation id="Hosts"><textBox refId="HostNames"><label>Exact hosts separated by semicolons, without schemes or paths</label></textBox></presentation>
+    </presentationTable>
+  </resources>
+</policyDefinitionResources>

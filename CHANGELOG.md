@@ -1,3 +1,10 @@
+# v0.8.17 — Workspace dashboard candidate (unreleased)
+
+- Assign sites on a scaled Windows screen map by dragging or using the keyboard. Use a separate MVVM dashboard while retaining the existing shell and credential editor.
+- Try native placement of a unique Playwright Firefox window with a matching executable and workflow profile.
+- Optionally wait for a network or VPN adapter on startup and unlock. Store up to 50 completed run summaries in the encrypted vault, excluding history and adapter selection from portable exports.
+- Add a disposable KeePassXC integration test, administrative templates, signed-build evidence checks and a Windows test plan.
+
 # v0.8.16 — Integrated workspace reliability candidate (unreleased)
 
 - Restore the November identifier, shortcut, unsaved credential and save-status changes alongside the December fixes. Keep the existing installer identity, workflow IDs and encrypted vault format.

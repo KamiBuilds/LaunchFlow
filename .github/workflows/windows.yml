@@ -50,6 +50,11 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '8.0.x'
+      - name: Check six-screen layout, network selection and disposable KeePassXC database
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends keepassxc
+          dotnet run --project tests/studio -c Release -p:TreatWarningsAsErrors=true -- --kdbx
       - name: Validate WPF UI and v0.7.34 packaging contracts
         run: python3 tests/ui/verify_ui.py
       - name: Verify one-action guide parity and generated written walkthrough

@@ -267,6 +267,8 @@ public partial class MainWindow
 
     private async Task RunEnabledAsync(bool onlySelected = false, WorkspaceProfile? workspace = null, bool retryFailed = false)
     {
+        if (_studio is not null) return;
+        _networkTicket++;
         if (_runUi.IsRunning || _runner.IsRunning || _vaultLockInProgress || _windowsLocked || _teachUi.IsBusy || _exiting || _finalRunnerDisposeTask is not null || !AutomationAllowed()) return;
         // Own the UI operation before any modal prompt can pump another hotkey/tray event.
         var launchRevision = _workspaceRevision;
@@ -357,8 +359,7 @@ public partial class MainWindow
                 var failure = result.Failures.FirstOrDefault(x => x.WorkflowId == item.Id);
                 var signIn = result.LoginNeedsAttention.FirstOrDefault(x => x.WorkflowId == item.Id);
                 var detail = failure?.Reason ?? signIn?.Reason ?? "Finished";
-                if (item.Browser.Contains("Firefox", StringComparison.OrdinalIgnoreCase) ||
-                    item.Browser.Contains("Default", StringComparison.OrdinalIgnoreCase))
+                if (item.Browser.Contains("Default", StringComparison.OrdinalIgnoreCase))
                     detail += " · Browser chooses screen";
                 else if (!string.IsNullOrWhiteSpace(item.MonitorDeviceName) &&
                          !monitors.Any(m => string.Equals(m.DeviceName, item.MonitorDeviceName, StringComparison.OrdinalIgnoreCase)))
@@ -366,6 +367,8 @@ public partial class MainWindow
                 summary.Add($"{item.Name} — {detail}");
             }
             LastRunDetails.Text = string.Join(Environment.NewLine, summary);
+            RecordRun(new RunReceipt(DateTimeOffset.UtcNow, watch.ElapsedMilliseconds, result.FinishedCount,
+                result.FailedCount, result.LoginNeedsAttention.Count + result.StepsNeedAttention.Count));
             PersistLearnedLoginRecipes(result);
             var attention = result.LoginNeedsAttention;
             var steps = result.StepsNeedAttention;

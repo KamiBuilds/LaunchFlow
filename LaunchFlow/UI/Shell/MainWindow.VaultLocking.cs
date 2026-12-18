@@ -42,6 +42,8 @@ public partial class MainWindow
     private async Task SecureVaultLockCoreAsync(string message, bool sealProfiles = true)
     {
         _vaultLockInProgress = true;
+        _networkTicket++;
+        _studio?.Close();
         _vaultCleanupFailed = false;
         _profileSealFailed = false;
         PublishKeePassCache(null);

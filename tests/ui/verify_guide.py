@@ -40,7 +40,7 @@ FIELD_LABELS = {
     ("NewWorkflowWindow", "NameBox"): "Website name",
     ("NewWorkflowWindow", "UrlBox"): "Website address (URL)",
     ("NewWorkflowWindow", "BrowserCombo"): "Browser",
-    ("NewWorkflowWindow", "MonitorCombo"): "Screen (Chromium browsers only)",
+    ("NewWorkflowWindow", "MonitorCombo"): "Screen (controlled browsers)",
     ("MainWindow", "LoginModeCombo"): "How should LaunchFlow sign in?",
     ("MainWindow", "UsernameBox"): "New username, email or account ID (blank keeps current)",
     ("MainWindow", "PasswordInput"): "New password (leave blank to keep current)",

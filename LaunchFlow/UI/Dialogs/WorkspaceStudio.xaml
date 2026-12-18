@@ -1,0 +1,72 @@
+<Window x:Class="LaunchFlow.WorkspaceStudio" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Workspace dashboard" WindowStartupLocation="CenterOwner"
+ Width="960" Height="740" MinWidth="680" MinHeight="480" Background="{StaticResource AppBackground}" Foreground="White">
+ <DockPanel Margin="24">
+  <StackPanel DockPanel.Dock="Top">
+   <TextBlock Text="Workspace dashboard" FontSize="26" FontWeight="SemiBold"/>
+   <TextBlock Text="{Binding Overview}" Foreground="{StaticResource AccentBrush}" Margin="0,6,0,18"/>
+  </StackPanel>
+  <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+   <Button Content="Cancel" IsCancel="True"/>
+   <Button Content="Save changes" Click="Save" Margin="10,0"/>
+   <Button Content="Save and run all" Click="Run"/>
+  </StackPanel>
+  <TabControl Background="{StaticResource PanelBackground}" BorderThickness="0">
+   <TabItem Header="Screen layout">
+    <DockPanel Margin="16">
+     <Button DockPanel.Dock="Top" HorizontalAlignment="Left" Content="Identify screens" Click="Identify" Margin="0,0,0,8"/>
+     <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Text="Drag a site onto a screen or choose a display below. ★ marks the primary screen. The default browser chooses its own screen."/>
+     <Viewbox DockPanel.Dock="Top" Height="186" Margin="0,14">
+      <ItemsControl ItemsSource="{Binding Displays}" Width="{Binding MapWidth}" Height="{Binding MapHeight}">
+       <ItemsControl.ItemsPanel><ItemsPanelTemplate><Canvas/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+       <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter">
+        <Setter Property="Canvas.Left" Value="{Binding Left}"/><Setter Property="Canvas.Top" Value="{Binding Top}"/>
+       </Style></ItemsControl.ItemContainerStyle>
+       <ItemsControl.ItemTemplate><DataTemplate>
+        <Border Width="{Binding Width}" Height="{Binding Height}" Background="#204356" BorderThickness="24"
+         BorderBrush="#0B1220" CornerRadius="70" AllowDrop="True" Drop="DropSite" ToolTip="{Binding Description}">
+         <Viewbox Margin="80"><StackPanel>
+          <TextBlock HorizontalAlignment="Center" Text="{Binding Label}" FontSize="26" Foreground="{StaticResource AccentBrush}"/>
+          <TextBlock HorizontalAlignment="Center" Text="{Binding CountLabel}" FontSize="10"/>
+         </StackPanel></Viewbox>
+        </Border>
+       </DataTemplate></ItemsControl.ItemTemplate>
+      </ItemsControl>
+     </Viewbox>
+     <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <ItemsControl ItemsSource="{Binding Sites}">
+       <ItemsControl.ItemTemplate><DataTemplate>
+        <DockPanel Margin="0,4" IsEnabled="{Binding CanPlace}">
+         <ComboBox DockPanel.Dock="Right" Width="280" AutomationProperties.Name="{Binding Name}"
+          ItemsSource="{Binding DataContext.Screens, RelativeSource={RelativeSource AncestorType=Window}}" SelectedItem="{Binding Screen,Mode=TwoWay}"/>
+         <StackPanel Background="#1B2636" Cursor="Hand" MouseMove="DragSite" Margin="0,0,10,0">
+          <TextBlock Text="{Binding Name}" Margin="10,5,0,0" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Text="{Binding Detail}" Foreground="{StaticResource SecondaryText}" FontSize="11" Margin="10,0,0,5"/>
+         </StackPanel>
+        </DockPanel>
+       </DataTemplate></ItemsControl.ItemTemplate>
+      </ItemsControl>
+     </ScrollViewer>
+    </DockPanel>
+   </TabItem>
+   <TabItem Header="Network">
+    <StackPanel Margin="20">
+     <TextBlock Text="Before automatic runs" FontSize="20" FontWeight="SemiBold"/>
+     <TextBlock Margin="0,12" TextWrapping="Wrap" Text="Applies to startup and unlock runs enabled in Settings. Choose your VPN adapter to wait for its IP address. If it stays offline for 90 seconds, LaunchFlow skips the run."/>
+     <ComboBox ItemsSource="{Binding Options}" DisplayMemberPath="Name" SelectedItem="{Binding Adapter}" AutomationProperties.Name="Required network"/>
+     <TextBlock Margin="0,14" TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" Text="An active adapter cannot confirm that a private site is reachable. Manual runs start immediately."/>
+    </StackPanel>
+   </TabItem>
+   <TabItem Header="Run history">
+    <DockPanel Margin="20">
+     <Button DockPanel.Dock="Bottom" HorizontalAlignment="Left" Content="Clear history on save" Command="{Binding ClearHistory}" Margin="0,12,0,0"/>
+     <CheckBox DockPanel.Dock="Top" Content="Keep the last 50 completed runs in this vault" IsChecked="{Binding RecordHistory}"/>
+     <TextBlock DockPanel.Dock="Top" Margin="0,10,0,18" Foreground="{StaticResource SecondaryText}" Text="Newest first. Only times, durations and counts are saved."/>
+     <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsControl ItemsSource="{Binding History}">
+      <ItemsControl.ItemTemplate><DataTemplate><TextBlock Background="#1B2636" Padding="12" Margin="0,2" Text="{Binding Summary}"/></DataTemplate></ItemsControl.ItemTemplate>
+     </ItemsControl></ScrollViewer>
+    </DockPanel>
+   </TabItem>
+  </TabControl>
+ </DockPanel>
+</Window>

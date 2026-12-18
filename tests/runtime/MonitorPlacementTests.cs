@@ -49,7 +49,7 @@ internal static class MonitorPlacementTests
                 positioned = null;
                 maximizeAfterPlacement = 0;
                 object preference = placement.GetParameters()[1].ParameterType == typeof(int) ? workflow.MonitorIndex : workflow;
-                await (Task)placement.Invoke(engine, new object[] { ownedPage, preference })!;
+                await (Task)placement.Invoke(engine, new object[] { ownedPage, preference, CancellationToken.None })!;
                 var passed = positioned is not null &&
                     positioned.TryGetValue("left", out var left) && (int)left == expected &&
                     positioned.TryGetValue("width", out var width) && (int)width == 1200 &&

@@ -256,6 +256,7 @@
       <Button x:Name="SidebarToggleButton" Grid.Column="1" Content="❮" Click="ToggleSidebar_Click" ToolTip="Show or hide the website list" Width="31" Height="42" VerticalAlignment="Top" Margin="0,3,0,0" Padding="2" Background="#203854"/><Border Grid.Column="0" Background="#141B29" CornerRadius="13" Padding="17" x:Name="SidebarPanel" BorderBrush="#263C50" BorderThickness="1">
         <DockPanel>
           <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+            <Button Content="Workspace dashboard" Click="OpenStudio_Click" Margin="0,0,0,12"/>
             <TextBlock Text="YOUR WEBSITES" FontWeight="SemiBold" FontSize="12"
                        Foreground="#92B4C6" Margin="1,0,0,5"/>
             <TextBlock Text="Select a website to edit or test. Run all opens every enabled website."
@@ -329,8 +330,8 @@
             <Grid Margin="0,0,0,10">
               <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
               <StackPanel Grid.Column="0">
-                <TextBlock Text="Screen (Chromium browsers)" Style="{StaticResource FieldLabel}"/>
-                <ComboBox x:Name="MonitorCombo" ToolTip="Firefox and the default browser choose their own screen. Use Edge or Chrome for placement." SelectionChanged="MonitorCombo_SelectionChanged" AutomationProperties.Name="Screen"/>
+                <TextBlock Text="Screen (controlled browsers)" Style="{StaticResource FieldLabel}"/>
+                <ComboBox x:Name="MonitorCombo" ToolTip="The default browser chooses its own screen. Firefox placement needs a unique automation window." SelectionChanged="MonitorCombo_SelectionChanged" AutomationProperties.Name="Screen"/>
               </StackPanel>
               <Button x:Name="RunSelectedButton" Grid.Column="2" Content="▶ Test this site" Click="RunSelected_Click" ToolTip="Save settings and test only this website" VerticalAlignment="Bottom" Margin="0"/>
             </Grid>

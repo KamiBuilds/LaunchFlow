@@ -20,7 +20,7 @@ public static class BrowserChoices
         foreach (var browser in available)
         {
             var tip = string.Equals(browser, "Firefox", StringComparison.OrdinalIgnoreCase)
-                ? "Uses bundled Firefox for sign-in. Firefox chooses the screen. Select Edge or Chrome for monitor placement."
+                ? "Uses bundled Firefox for sign-in. Screen placement requires a unique automation window."
                 : "Found on this PC — LaunchFlow will open it for you.";
             combo.Items.Add(new ComboBoxItem { Content = browser, Tag = browser, ToolTip = tip });
         }

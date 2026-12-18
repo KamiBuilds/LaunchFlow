@@ -1353,6 +1353,10 @@ static void Check(bool condition, string message) { if (!condition) throw new Ex
 
 partial class UiFixture
 {
+    private sealed class DashboardStub { public void Close() {} }
+    private DashboardStub? _studio = null;
+    private long _networkTicket;
+    private void RecordRun(RunReceipt receipt) { }
     // Native WPF window geometry is represented by inert numeric properties.
     public double Left { get; set; } = 100;
     public double Top { get; set; } = 100;

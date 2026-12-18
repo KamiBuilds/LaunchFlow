@@ -19,8 +19,7 @@ public partial class WorkspacePreviewWindow : Window
             var monitor = MonitorService.Resolve(workflow, monitors);
             var ready = !policy.DisableAutomation && policy.IsUrlAllowed(workflow.StartUrl);
             var available = BrowserInstallations.IsInstalled(workflow.Browser);
-            var placement = !workflow.Browser.Contains("Firefox", StringComparison.OrdinalIgnoreCase) &&
-                workflow.Browser != BrowserInstallations.DefaultBrowser;
+            var placement = workflow.Browser != BrowserInstallations.DefaultBrowser;
             var fallback = !string.IsNullOrWhiteSpace(workflow.MonitorDeviceName) &&
                 !string.Equals(workflow.MonitorDeviceName, monitor.DeviceName, StringComparison.OrdinalIgnoreCase);
             var status = !ready ? "Policy blocked" : !available ? "Browser setup" :

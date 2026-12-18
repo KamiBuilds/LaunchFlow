@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../LaunchFlow/Domain/Models/*.cs" />
+    <Compile Include="../../LaunchFlow/UI/ViewModels/StudioViewModel.cs" />
+    <Compile Include="../../LaunchFlow/Services/Workspaces/StartupNetwork.cs" />
+    <Compile Include="../../LaunchFlow/Services/KeePass/KeePassXcService.cs" />
+  </ItemGroup>
+</Project>

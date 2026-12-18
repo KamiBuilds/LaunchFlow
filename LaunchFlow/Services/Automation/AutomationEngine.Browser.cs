@@ -192,7 +192,7 @@ public sealed partial class AutomationEngine
                message.Contains("singleton", StringComparison.OrdinalIgnoreCase);
     }
 
-    private async Task PositionWindowAsync(IPage page, WebsiteWorkflow workflow)
+    private async Task PositionWindowAsync(IPage page, WebsiteWorkflow workflow, CancellationToken ct)
     {
         ICDPSession? cdp = null;
         try
@@ -202,14 +202,19 @@ public sealed partial class AutomationEngine
             var monitors = MonitorService.GetMonitors();
             var monitor = MonitorService.Resolve(workflow, monitors);
             var bounds = monitor.Bounds;
-            if (workflow.Browser.Contains("Firefox", StringComparison.OrdinalIgnoreCase))
-            {
-                Log("Firefox manages its own window position. Choose Edge or Chrome for monitor placement.");
-                return;
-            }
             if (!string.IsNullOrEmpty(workflow.MonitorDeviceName) &&
                 !string.Equals(workflow.MonitorDeviceName, monitor.DeviceName, StringComparison.OrdinalIgnoreCase))
                 Log("The saved display is disconnected. Using the primary display until it returns.");
+            if (workflow.Browser.Contains("Firefox", StringComparison.OrdinalIgnoreCase))
+            {
+#if WINDOWS
+                if (!await FirefoxPlacement.TryPlaceAsync(workflow.Id, bounds, ct).ConfigureAwait(false))
+                    Log("Could not verify or position a unique LaunchFlow Firefox window. Check its screen.");
+#else
+                Log("Firefox placement requires Windows.");
+#endif
+                return;
+            }
             cdp = await page.Context.NewCDPSessionAsync(page).ConfigureAwait(false);
             var windowJson = await cdp.SendAsync("Browser.getWindowForTarget").ConfigureAwait(false);
             if (!windowJson.HasValue) return;

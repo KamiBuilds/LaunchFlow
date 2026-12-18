@@ -13,7 +13,7 @@ public static class PlaywrightFirefoxSupport
 {
     public const string BundledFolderName = "playwright-browsers";
     // Microsoft.Playwright 1.63.0's package manifest requires this patched build.
-    private const string RequiredFirefoxRevision = "1543";
+    internal const string RequiredFirefoxRevision = "1543";
 
     public static string BundledBrowsersPath =>
         Path.Combine(AppContext.BaseDirectory, BundledFolderName);

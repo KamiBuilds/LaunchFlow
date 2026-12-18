@@ -26,6 +26,8 @@ public static class ImportConfigurationProjection
         return new Configuration
         {
             Workflows = imported.Workflows,
+            History = current.History, RecordHistory = current.RecordHistory,
+            StartupAdapter = current.StartupAdapter,
             Workspaces = imported.Workspaces,
             UiLanguage = imported.UiLanguage,
             AdditionalSettings = imported.AdditionalSettings,

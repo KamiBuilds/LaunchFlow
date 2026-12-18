@@ -30,9 +30,9 @@ After unlocking, click Getting started. This modeless guide does not click, save
    - **Where:** Add a website - LaunchFlow → 2. Where should it open?. Look for **Browser**.
    - **You should see:** Browser shows the browser you chose.
    - **Can't find it?** Default browser only opens the page — it cannot sign in for you. If the list is empty, open Settings → Check browsers on this PC.
-6. **Choose a screen** (BASIC-06): Choose your desired display in Screen (Chromium browsers only).
-   - **Where:** Add a website - LaunchFlow → 2. Where should it open?. Look for **Screen (Chromium browsers only)**.
-   - **You should see:** Screen (Chromium browsers only) shows your selected display.
+6. **Choose a screen** (BASIC-06): Choose your desired display in Screen (controlled browsers).
+   - **Where:** Add a website - LaunchFlow → 2. Where should it open?. Look for **Screen (controlled browsers)**.
+   - **You should see:** Screen (controlled browsers) shows your selected display.
    - **Can't find it?** A single-monitor PC does not need Screen 2. Monitor numbers vary by device; you can change the choice later.
 7. **Keep login optional** (BASIC-07): Leave Sign in automatically using email and password unchecked.
    - **Where:** Add a website - LaunchFlow → 3. Sign in (optional). Look for **Sign in automatically using email and password**.

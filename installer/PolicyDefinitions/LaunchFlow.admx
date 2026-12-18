@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitions revision="1.0" schemaVersion="1.0">
+  <policyNamespaces>
+    <target prefix="lf" namespace="LaunchFlow.Policies"/>
+    <using prefix="windows" namespace="Microsoft.Policies.Windows"/>
+  </policyNamespaces>
+  <resources minRequiredRevision="1.0"/>
+  <categories><category name="LaunchFlow" displayName="$(string.Product)"/></categories>
+  <policies>
+    <policy name="DisableAutomation" class="Machine" displayName="$(string.DisableAutomation)" key="SOFTWARE\Policies\LaunchFlow" valueName="DisableAutomation">
+      <parentCategory ref="LaunchFlow"/>
+      <supportedOn ref="windows:SUPPORTED_Windows_10_0"/>
+      <enabledValue><decimal value="1"/></enabledValue>
+      <disabledValue><decimal value="0"/></disabledValue>
+    </policy>
+    <policy name="DisableCredentialFill" class="Machine" displayName="$(string.DisableCredentialFill)" key="SOFTWARE\Policies\LaunchFlow" valueName="DisableCredentialFill">
+      <parentCategory ref="LaunchFlow"/>
+      <supportedOn ref="windows:SUPPORTED_Windows_10_0"/>
+      <enabledValue><decimal value="1"/></enabledValue>
+      <disabledValue><decimal value="0"/></disabledValue>
+    </policy>
+    <policy name="DisableCredentialStorage" class="Machine" displayName="$(string.DisableCredentialStorage)" key="SOFTWARE\Policies\LaunchFlow" valueName="DisableCredentialStorage">
+      <parentCategory ref="LaunchFlow"/>
+      <supportedOn ref="windows:SUPPORTED_Windows_10_0"/>
+      <enabledValue><decimal value="1"/></enabledValue>
+      <disabledValue><decimal value="0"/></disabledValue>
+    </policy>
+    <policy name="DisableTeach" class="Machine" displayName="$(string.DisableTeach)" key="SOFTWARE\Policies\LaunchFlow" valueName="DisableTeach">
+      <parentCategory ref="LaunchFlow"/>
+      <supportedOn ref="windows:SUPPORTED_Windows_10_0"/>
+      <enabledValue><decimal value="1"/></enabledValue>
+      <disabledValue><decimal value="0"/></disabledValue>
+    </policy>
+    <policy name="DisableExport" class="Machine" displayName="$(string.DisableExport)" key="SOFTWARE\Policies\LaunchFlow" valueName="DisableExport">
+      <parentCategory ref="LaunchFlow"/>
+      <supportedOn ref="windows:SUPPORTED_Windows_10_0"/>
+      <enabledValue><decimal value="1"/></enabledValue>
+      <disabledValue><decimal value="0"/></disabledValue>
+    </policy>
+    <policy name="DisableUpdateChecks" class="Machine" displayName="$(string.DisableUpdateChecks)" key="SOFTWARE\Policies\LaunchFlow" valueName="DisableUpdateChecks">
+      <parentCategory ref="LaunchFlow"/>
+      <supportedOn ref="windows:SUPPORTED_Windows_10_0"/>
+      <enabledValue><decimal value="1"/></enabledValue>
+      <disabledValue><decimal value="0"/></disabledValue>
+    </policy>
+    <policy name="RequireHttpsForCredentials" class="Machine" displayName="$(string.RequireHttpsForCredentials)" key="SOFTWARE\Policies\LaunchFlow" valueName="RequireHttpsForCredentials">
+      <parentCategory ref="LaunchFlow"/>
+      <supportedOn ref="windows:SUPPORTED_Windows_10_0"/>
+      <enabledValue><decimal value="1"/></enabledValue>
+      <disabledValue><decimal value="0"/></disabledValue>
+    </policy>
+    <policy name="AllowedHosts" class="Machine" displayName="$(string.AllowedHosts)" key="SOFTWARE\Policies\LaunchFlow" presentation="$(presentation.Hosts)">
+      <parentCategory ref="LaunchFlow"/>
+      <supportedOn ref="windows:SUPPORTED_Windows_10_0"/>
+      <elements><text id="HostNames" valueName="AllowedHosts" required="true"/></elements>
+    </policy>
+  </policies>
+</policyDefinitions>
